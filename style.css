@@ -1067,3 +1067,16 @@ input:focus, select:focus { outline: none; border-color: var(--primary); }
     opacity: 1;
     transform: scale(1.06);
 }
+/* === CỐ ĐỊNH CHIỀU CAO BANNER ĐẦU TRANG KHOẢNG 5CM (~190PX) === */
+.banner-box {
+    height: 190px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.banner-box img {
+    height: 190px !important;
+    max-height: 190px !important;
+    width: 100%;
+    object-fit: cover;
+}
