@@ -1067,14 +1067,20 @@ input:focus, select:focus { outline: none; border-color: var(--primary); }
     opacity: 1;
     transform: scale(1.06);
 }
-/* === BANNER: ẢNH Ở TRUNG TÂM + TỰ ĐỘNG PHỐI MÀU NỀN HOÀNG HÔN 2 BÊN === */
+/* === BANNER CÂN XỨNG ĐƯỜNG CHÂN TRỜI (TRỜI HOÀNG HÔN TRÊN - ĐỒI XANH DƯỚI) === */
 .banner-box {
     max-width: 100% !important;
     width: 100%;
     height: 190px;
     margin: 0;
     position: relative;
-    background: linear-gradient(90deg, #1b2e25 0%, #5c3a2e 22%, #c96f4b 50%, #5c3a2e 78%, #1b2e25 100%);
+    background: linear-gradient(
+        180deg,
+        #8c7260 0%,
+        #b8957a 36%,
+        #4a543c 52%,
+        #1c2b1e 100%
+    );
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1087,7 +1093,7 @@ input:focus, select:focus { outline: none; border-color: var(--primary); }
     max-width: 1150px !important;
     object-fit: contain !important;
     display: block;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
 }
 
