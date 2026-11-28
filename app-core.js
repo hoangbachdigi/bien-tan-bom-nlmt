@@ -2185,41 +2185,54 @@ document.getElementById('lbMainImage')?.addEventListener('click', () => {
     lbState.scale = lbState.scale > 1 ? 1 : 1.75;
     renderLightboxView();
 });
-/* === LỊCH VIỆT NAM & THỜI TIẾT THỰC TẾ TẠI BUÔN MA THUỘT === */
-function renderVietnamDate() {
-    const el = document.getElementById('vnDateDisplay');
-    if (!el) return;
-    try {
-        const now = new Date();
-        const opts = { timeZone: 'Asia/Ho_Chi_Minh', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' };
-        const vnStr = now.toLocaleDateString('vi-VN', opts);
-        el.innerText = vnStr.charAt(0).toUpperCase() + vnStr.slice(1);
-    } catch (e) { el.innerText = "Hôm nay"; }
-}
-
-async function updateBmtWeather() {
+/* === TỰ ĐỘNG CẬP NHẬT NGÀY & THỜI TIẾT BUÔN MA THUỘT (2 NGUỒN DỰ PHÒNG SIÊU NHANH) === */
+(async function() {
     const locEl = document.querySelector('.dt-loc');
     const weatherEl = document.querySelector('.dt-weather-badge');
+    const dateEl = document.getElementById('vnDateDisplay');
+
     if (locEl) locEl.innerText = "Buôn Ma Thuột";
+    if (dateEl) {
+        try {
+            const vnStr = new Date().toLocaleDateString('vi-VN', {
+                timeZone: 'Asia/Ho_Chi_Minh',
+                weekday: 'long',
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+            dateEl.innerText = vnStr.charAt(0).toUpperCase() + vnStr.slice(1);
+        } catch (e) {}
+    }
+
+    if (!weatherEl) return;
+    const isDayNow = (new Date().getHours() >= 6 && new Date().getHours() < 18);
+
+    // Nguồn 1: wttr.in (Phản hồi cực nhanh tại Việt Nam)
     try {
-        const wRes = await fetch('https://open-meteo.com');
-        const wData = await wRes.json();
-        const cur = wData.current_weather;
-        if (cur && weatherEl) {
-            const temp = Math.round(cur.temperature);
-            const code = cur.weathercode;
-            const isDay = cur.is_day === 1;
-            let icon = isDay ? "☀️" : "🌙";
-            if (code >= 1 && code <= 3) icon = isDay ? "🌤️" : "☁️";
-            else if (code >= 45 && code <= 48) icon = "🌫️";
-            else if (code >= 51 && code <= 67) icon = "🌦️";
-            else if (code >= 71 && code <= 86) icon = "🌧️";
-            else if (code >= 95) icon = "⛈️";
+        const r1 = await fetch('https://wttr.in');
+        const d1 = await r1.json();
+        const cur1 = d1 && d1.current_condition && d1.current_condition;
+        if (cur1 && cur1.temp_C) {
+            const temp = Math.round(Number(cur1.temp_C));
+            const code = Number(cur1.weatherCode || 113);
+            let icon = isDayNow ? "☀️" : "🌙";
+            if (code >= 116 && code <= 122) icon = isDayNow ? "🌤️" : "☁️";
+            else if (code >= 176) icon = "🌧️";
+            weatherEl.innerHTML = `<span>${icon}</span> <b>${temp}°C</b>`;
+            return;
+        }
+    } catch (e) {}
+
+    // Nguồn 2: Open-Meteo (Dự phòng)
+    try {
+        const r2 = await fetch('https://open-meteo.com');
+        const d2 = await r2.json();
+        const cur2 = d2 && d2.current_weather;
+        if (cur2) {
+            const temp = Math.round(cur2.temperature);
+            const icon = isDayNow ? "🌤️" : "🌙";
             weatherEl.innerHTML = `<span>${icon}</span> <b>${temp}°C</b>`;
         }
     } catch (e) {}
-}
-
-renderVietnamDate();
-updateBmtWeather();
-
+})();
