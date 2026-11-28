@@ -2185,7 +2185,17 @@ document.getElementById('lbMainImage')?.addEventListener('click', () => {
     lbState.scale = lbState.scale > 1 ? 1 : 1.75;
     renderLightboxView();
 });
-/* === TỰ ĐỘNG CẬP NHẬT VỊ TRÍ & THỜI TIẾT THỰC TẾ THEO NGƯỜI DÙNG === */
+/* === LỊCH VIỆT NAM, VỊ TRÍ NHÀ MẠNG & THỜI TIẾT THỰC TẾ === */
+const VN_PROVINCES_WEATHER = [
+    { name: "Buôn Ma Thuột", lat: 12.6667, lon: 108.0500 },
+    { name: "Gia Lai", lat: 13.9833, lon: 108.0000 },
+    { name: "Đắk Nông", lat: 12.0042, lon: 107.6907 },
+    { name: "Lâm Đồng", lat: 11.9404, lon: 108.4583 },
+    { name: "Kon Tum", lat: 14.3545, lon: 108.0076 },
+    { name: "TP. Hồ Chí Minh", lat: 10.8231, lon: 106.6297 },
+    { name: "Hà Nội", lat: 21.0285, lon: 105.8542 }
+];
+
 function renderVietnamDate() {
     const el = document.getElementById('vnDateDisplay');
     if (!el) return;
@@ -2197,31 +2207,24 @@ function renderVietnamDate() {
     } catch (e) { el.innerText = "Hôm nay"; }
 }
 
-async function updateLiveLocationAndWeather() {
+async function fetchWeatherByCoords(lat, lon, cityName) {
     const locEl = document.querySelector('.dt-loc');
     const weatherEl = document.querySelector('.dt-weather-badge');
-    let lat = 12.6667, lon = 108.0500, city = "Buôn Ma Thuột";
-
+    if (locEl) {
+        locEl.innerHTML = `${cityName} <small style="font-size:10px; opacity:0.7;">▾</small>`;
+        locEl.style.cursor = 'pointer';
+        locEl.title = 'Bấm để đổi khu vực thời tiết';
+        locEl.onclick = openCityWeatherPicker;
+    }
     try {
-        const geoRes = await fetch('https://ipwho.is', { cache: 'no-store' });
-        const geo = await geoRes.json();
-        if (geo && geo.success && geo.latitude && geo.longitude) {
-            lat = geo.latitude;
-            lon = geo.longitude;
-            city = (geo.city || geo.region || "Việt Nam").replace(/Province|City|Thành phố|Tỉnh/gi, '').trim();
-        }
-    } catch (e) {}
-
-    if (locEl) locEl.innerText = city;
-
-    try {
-        const wRes = await fetch(`https://open-meteo.com{lat}&longitude=${lon}&current_weather=true`);
+        const wRes = await fetch(`https://open-meteo.com{lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&timezone=Asia%2FHo_Chi_Minh`, { cache: 'no-store' });
         const wData = await wRes.json();
-        if (wData && wData.current_weather && weatherEl) {
-            const temp = Math.round(wData.current_weather.temperature);
-            const code = wData.current_weather.weathercode;
-            let icon = "☀️";
-            if (code >= 1 && code <= 3) icon = "🌤️";
+        if (wData && wData.current && weatherEl) {
+            const temp = Math.round(wData.current.temperature_2m);
+            const code = wData.current.weather_code;
+            const isDay = wData.current.is_day === 1;
+            let icon = isDay ? "☀️" : "🌙";
+            if (code >= 1 && code <= 3) icon = isDay ? "🌤️" : "☁️";
             else if (code >= 45 && code <= 48) icon = "🌫️";
             else if (code >= 51 && code <= 67) icon = "🌦️";
             else if (code >= 71 && code <= 86) icon = "🌧️";
@@ -2231,9 +2234,40 @@ async function updateLiveLocationAndWeather() {
     } catch (e) {}
 }
 
+function openCityWeatherPicker() {
+    const btns = VN_PROVINCES_WEATHER.map((p, idx) => `
+        <button class="btn btn-outline" style="width:100%; justify-content:flex-start;" onclick="selectCustomCityWeather(${idx})">📍 ${p.name}</button>
+    `).join('');
+    openGlobalModal(`
+        <h3 style="margin-top:0; color:var(--primary);">📍 Chọn Khu Vực Thời Tiết</h3>
+        <div class="grid-2" style="gap:8px;">${btns}</div>
+    `);
+}
+
+function selectCustomCityWeather(idx) {
+    const p = VN_PROVINCES_WEATHER[idx];
+    if (!p) return;
+    localStorage.setItem('solar_saved_city', JSON.stringify(p));
+    closeGlobalModal();
+    fetchWeatherByCoords(p.lat, p.lon, p.name);
+}
+
+async function updateLiveLocationAndWeather() {
+    const saved = JSON.parse(localStorage.getItem('solar_saved_city') || 'null');
+    if (saved) return fetchWeatherByCoords(saved.lat, saved.lon, saved.name);
+
+    let lat = 12.6667, lon = 108.0500, city = "Buôn Ma Thuột";
+    try {
+        const geoRes = await fetch('https://ipwho.is', { cache: 'no-store' });
+        const geo = await geoRes.json();
+        if (geo && geo.success && geo.latitude && geo.longitude) {
+            lat = geo.latitude;
+            lon = geo.longitude;
+            city = (geo.city || geo.region || "Việt Nam").replace(/Province|City|Thành phố|Tỉnh/gi, '').trim();
+        }
+    } catch (e) {}
+    fetchWeatherByCoords(lat, lon, city);
+}
+
 renderVietnamDate();
 updateLiveLocationAndWeather();
-
-
-
-
