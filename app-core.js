@@ -477,8 +477,8 @@ function openProductDetail(idx) {
     const hasMulti = currentProdSliderImgs.length > 1;
 
     const sliderNavHtml = hasMulti ? `
-        <button class="slider-nav-btn slider-prev" onclick="changeProdSlide(-1)">&#10094;</button>
-        <button class="slider-nav-btn slider-next" onclick="changeProdSlide(1)">&#10095;</button>
+        <button class="slider-nav-btn slider-prev" onclick="event.stopPropagation(); changeProdSlide(-1)">&#10094;</button>
+        <button class="slider-nav-btn slider-next" onclick="event.stopPropagation(); changeProdSlide(1)">&#10095;</button>
     ` : '';
 
     const thumbsHtml = hasMulti ? `<div class="prod-thumbs-row">${currentProdSliderImgs.map((src, i) => `
@@ -486,15 +486,17 @@ function openProductDetail(idx) {
     `).join('')}</div>` : '';
 
     openGlobalModal(`
-        <div class="prod-slider-wrap">
+        <div class="prod-slider-wrap" style="cursor:zoom-in;" onclick="openImgLightbox(${idx}, currentProdSlideIdx)" title="Bấm vào ảnh để xem toàn màn hình & phóng to">
             <img id="prodSliderMainImg" class="prod-slider-img" src="${currentProdSliderImgs[0]}" alt="${item.title}">
             ${sliderNavHtml}
+            <div style="position:absolute; bottom:8px; right:10px; background:rgba(15,23,42,0.7); color:#fff; font-size:11.5px; padding:3px 9px; border-radius:14px;">🔍 Bấm vào ảnh để phóng to toàn màn hình</div>
         </div>
         ${thumbsHtml}
         <h3 style="margin:0 0 12px; color:var(--primary); font-size:18px;">${item.title}</h3>
         <ul style="padding-left:18px; margin:0 0 16px; list-style:none;">${specListHtml}</ul>
         <button class="btn" style="width:100%; background:#0068ff; font-size:15px;" onclick="copyProductShareLink(${idx}, '${item.title.replace(/'/g, "\\'")}')">🔗 Chia Sẻ / Sao Chép Link Sản Phẩm</button>
     `);
+
 }
 
 function changeProdSlide(step) {
@@ -1942,6 +1944,199 @@ function renderSrvStep4() {
         ${addBtnHtml}
     `;
 }
+/* === NÂNG CẤP HEADER NẮNG SOLAR AI, MENU ĐA CẤP & TÌM KIẾM === */
+let activeProductBrandFilter = 'ALL';
+let activeProductSearchQuery = '';
+
+function toggleQuickSearchBar() {
+    const box = document.getElementById('dtQuickSearchRow');
+    if (!box) return;
+    box.classList.toggle('open');
+    if (box.classList.contains('open')) {
+        setTimeout(() => document.getElementById('dtGlobalSearchInput')?.focus(), 60);
+    }
+}
+
+async function runHeaderSearch() {
+    const q = (document.getElementById('dtGlobalSearchInput')?.value || '').trim();
+    if (!q) return;
+    const isErr = /^(e\.|err|ol|oc|ou|lu|oh|ef|pf)/i.test(q);
+    if (isErr) {
+        const navItems = document.querySelectorAll('.nav-item');
+        await loadSubPage('page-xu-ly-loi.html', navItems[1] || null);
+        const errIn = document.getElementById('errSearchInput');
+        if (errIn) { errIn.value = q; renderErrorsPage(1); }
+    } else {
+        activeProductBrandFilter = 'ALL';
+        activeProductSearchQuery = q;
+        const navItems = document.querySelectorAll('.nav-item');
+        await loadSubPage('page-san-pham.html', navItems[0] || null);
+    }
+}
+
+async function filterProductsByBrand(brand, navEl) {
+    activeProductBrandFilter = brand || 'ALL';
+    activeProductSearchQuery = '';
+    const searchIn = document.getElementById('dtGlobalSearchInput');
+    if (searchIn) searchIn.value = '';
+    await loadSubPage('page-san-pham.html', navEl || document.querySelector('.nav-item'));
+}
+
+async function openToolFromMenu(toolId, navEl) {
+    await loadSubPage('page-tinh-toan.html', navEl || document.querySelectorAll('.nav-item')[2]);
+    openCalcToolModal(toolId);
+}
+
+function toggleMobileSubmenu(subId) {
+    const el = document.getElementById(subId);
+    if (el) el.classList.toggle('open');
+}
+
+async function selectMobileProdFilter(brand, labelTxt) {
+    const lblEl = document.getElementById('mobileCurrentPageLabel');
+    if (lblEl) lblEl.innerText = labelTxt;
+    document.getElementById('mobileDrawer')?.classList.remove('open');
+    activeProductBrandFilter = brand || 'ALL';
+    activeProductSearchQuery = '';
+    await loadSubPage('page-san-pham.html', null);
+}
+
+async function selectMobileTool(toolId, labelTxt) {
+    const lblEl = document.getElementById('mobileCurrentPageLabel');
+    if (lblEl) lblEl.innerText = labelTxt;
+    document.getElementById('mobileDrawer')?.classList.remove('open');
+    await loadSubPage('page-tinh-toan.html', null);
+    openCalcToolModal(toolId);
+}
+
+/* Ghi đè nhẹ hàm renderProductsPage để hỗ trợ lọc theo hãng từ Menu thả xuống */
+const _origRenderProductsPage = renderProductsPage;
+renderProductsPage = function(page) {
+    const grid = document.getElementById('productGridArea');
+    const pag = document.getElementById('productPagination');
+    if (!grid) return;
+    const rawAll = getCombinedProducts();
+    const filtered = rawAll.filter(item => {
+        const titleLow = (item.title || '').toLowerCase();
+        const specLow = (item.specs || '').toLowerCase();
+        const matchBrand = activeProductBrandFilter === 'ALL' || titleLow.includes(activeProductBrandFilter.toLowerCase());
+        const matchQuery = !activeProductSearchQuery || titleLow.includes(activeProductSearchQuery.toLowerCase()) || specLow.includes(activeProductSearchQuery.toLowerCase());
+        return matchBrand && matchQuery;
+    });
+
+    const perPage = 20;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+    const items = filtered.slice((page - 1) * perPage, page * perPage);
+
+    const filterBanner = (activeProductBrandFilter !== 'ALL' || activeProductSearchQuery)
+        ? `<div style="grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; background:#eff6ff; border:1px solid #bfdbfe; padding:8px 12px; border-radius:8px; font-size:13px;">
+               <span>Đang lọc: <b>${activeProductSearchQuery || activeProductBrandFilter}</b> (${filtered.length} sản phẩm)</span>
+               <button class="btn btn-outline" style="padding:3px 10px; font-size:12px;" onclick="filterProductsByBrand('ALL', document.querySelector('.nav-item'))">Xem tất cả</button>
+           </div>`
+        : '';
+
+    grid.innerHTML = filterBanner + (items.length === 0
+        ? `<div style="grid-column:1/-1; text-align:center; padding:30px; color:#64748b;">Không tìm thấy sản phẩm phù hợp.</div>`
+        : items.map(item => {
+            const globalIdx = rawAll.indexOf(item);
+            const shortDesc = item.specs.split('|').slice(0, 2).join(' • ');
+            return `<div class="item-card" onclick="openProductDetail(${globalIdx})"><img class="card-thumb" src="${item.imgs[0]}" alt="${item.title}" loading="lazy"><div class="card-body"><h3 class="card-heading">${item.title}</h3><p class="card-desc-2line">${shortDesc}</p></div></div>`;
+        }).join(''));
+
+    if (pag) {
+        pag.innerHTML = totalPages > 1
+            ? Array.from({ length: totalPages }, (_, i) => `<button class="page-btn ${i + 1 === page ? 'active' : ''}" onclick="renderProductsPage(${i + 1})">${i + 1}</button>`).join('')
+            : '';
+    }
+};
+/* === TRÌNH XEM ẢNH SẢN PHẨM TOÀN MÀN HÌNH KIỂU DÂN TRÍ (LIGHTBOX GALLERY) === */
+let lbState = { prodIdx: 0, title: '', imgs: [], idx: 0, scale: 1 };
+
+function openImgLightbox(prodIdx, startSlideIdx = 0) {
+    const item = getCombinedProducts()[prodIdx];
+    if (!item || !item.imgs || !item.imgs.length) return;
+    lbState = {
+        prodIdx: prodIdx,
+        title: item.title,
+        imgs: item.imgs,
+        idx: startSlideIdx || 0,
+        scale: 1
+    };
+    const overlay = document.getElementById('imgLightboxOverlay');
+    if (!overlay) return;
+    overlay.classList.add('open');
+    renderLightboxView();
+}
+
+function closeImgLightbox() {
+    if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+    }
+    document.getElementById('imgLightboxOverlay')?.classList.remove('open');
+}
+
+function renderLightboxView() {
+    const imgEl = document.getElementById('lbMainImage');
+    const cntEl = document.getElementById('lbCounterText');
+    const barEl = document.getElementById('lbThumbsBar');
+    if (!imgEl) return;
+
+    imgEl.src = lbState.imgs[lbState.idx];
+    imgEl.style.transform = `scale(${lbState.scale})`;
+    imgEl.style.cursor = lbState.scale > 1 ? 'zoom-out' : 'zoom-in';
+
+    if (cntEl) cntEl.innerText = `${lbState.idx + 1} / ${lbState.imgs.length}`;
+    if (barEl) {
+        barEl.innerHTML = lbState.imgs.map((src, i) => `
+            <img src="${src}" class="lb-thumb ${i === lbState.idx ? 'active' : ''}" onclick="lbState.idx=${i}; lbState.scale=1; renderLightboxView()">
+        `).join('');
+    }
+}
+
+function stepLightbox(delta) {
+    if (lbState.imgs.length <= 1) return;
+    lbState.idx = (lbState.idx + delta + lbState.imgs.length) % lbState.imgs.length;
+    lbState.scale = 1;
+    renderLightboxView();
+}
+
+function zoomLightbox(delta) {
+    lbState.scale = Math.min(3, Math.max(0.5, Number((lbState.scale + delta).toFixed(2))));
+    renderLightboxView();
+}
+
+function resetLightboxZoom() {
+    lbState.scale = 1;
+    renderLightboxView();
+}
+
+function toggleLightboxFullscreen() {
+    const overlay = document.getElementById('imgLightboxOverlay');
+    if (!overlay) return;
+    if (!document.fullscreenElement) {
+        overlay.requestFullscreen?.().catch(() => {});
+    } else {
+        document.exitFullscreen?.().catch(() => {});
+    }
+}
+
+function shareFromLightbox() {
+    copyProductShareLink(lbState.prodIdx, lbState.title);
+}
+
+/* Hỗ trợ bấm phím Esc, mũi tên Trái/Phải và click đúp phóng to trong Lightbox */
+document.addEventListener('keydown', (e) => {
+    const overlay = document.getElementById('imgLightboxOverlay');
+    if (!overlay || !overlay.classList.contains('open')) return;
+    if (e.key === 'Escape') closeImgLightbox();
+    else if (e.key === 'ArrowLeft') stepLightbox(-1);
+    else if (e.key === 'ArrowRight') stepLightbox(1);
+});
+
+document.getElementById('lbMainImage')?.addEventListener('click', () => {
+    lbState.scale = lbState.scale > 1 ? 1 : 1.75;
+    renderLightboxView();
+});
 
 
 
