@@ -1955,31 +1955,72 @@ function renderSrvStep4() {
 let activeProductBrandFilter = 'ALL';
 let activeProductSearchQuery = '';
 
-function toggleQuickSearchBar() {
-    const box = document.getElementById('dtQuickSearchRow');
-    if (!box) return;
-    box.classList.toggle('open');
-    if (box.classList.contains('open')) {
-        setTimeout(() => document.getElementById('dtGlobalSearchInput')?.focus(), 60);
-    }
+const SOLAR_SEARCH_TRENDS = [
+    { label: "Biến tần Voltique 15kW", query: "Voltique 15kW" },
+    { label: "Biến tần Power S 7.5kW", query: "Power S" },
+    { label: "Tủ điện Hybrid 10kW", query: "Hybrid 10kW" },
+    { label: "Lỗi quá dòng E.OC1", query: "E.OC1" },
+    { label: "Lỗi thấp áp E.LU", query: "E.LU" },
+    { label: "Tấm pin năng lượng mặt trời", query: "Pin" }
+];
+
+function openDtSearchBox() {
+    document.getElementById('dtDefaultActions').style.display = 'none';
+    const wrap = document.getElementById('dtInlineSearchWrap');
+    wrap.classList.add('open');
+    filterTrendSuggestions();
+    setTimeout(() => document.getElementById('dtGlobalSearchInput')?.focus(), 50);
+}
+
+function closeDtSearchBox() {
+    document.getElementById('dtInlineSearchWrap')?.classList.remove('open');
+    document.getElementById('dtDefaultActions').style.display = 'flex';
+}
+
+function filterTrendSuggestions() {
+    const q = (document.getElementById('dtGlobalSearchInput')?.value || '').toLowerCase().trim();
+    const listEl = document.getElementById('dtTrendList');
+    if (!listEl) return;
+    const matched = SOLAR_SEARCH_TRENDS.filter(t => !q || t.label.toLowerCase().includes(q));
+    listEl.innerHTML = matched.map(t => `
+        <div class="dt-trend-item" onclick="selectTrendKeyword('${t.query.replace(/'/g, "\\'")}')">
+            <span class="dt-trend-hash">#</span> <span>${t.label}</span>
+        </div>
+    `).join('');
+}
+
+function selectTrendKeyword(kw) {
+    const inp = document.getElementById('dtGlobalSearchInput');
+    if (inp) inp.value = kw;
+    runHeaderSearch();
 }
 
 async function runHeaderSearch() {
     const q = (document.getElementById('dtGlobalSearchInput')?.value || '').trim();
     if (!q) return;
+    closeDtSearchBox();
     const isErr = /^(e\.|err|ol|oc|ou|lu|oh|ef|pf)/i.test(q);
     if (isErr) {
         const navItems = document.querySelectorAll('.nav-item');
-        await loadSubPage('page-xu-ly-loi.html', navItems[1] || null);
+        await loadSubPage('page-xu-ly-loi.html', navItems || null);
         const errIn = document.getElementById('errSearchInput');
         if (errIn) { errIn.value = q; renderErrorsPage(1); }
     } else {
         activeProductBrandFilter = 'ALL';
         activeProductSearchQuery = q;
         const navItems = document.querySelectorAll('.nav-item');
-        await loadSubPage('page-san-pham.html', navItems[0] || null);
+        await loadSubPage('page-san-pham.html', navItems || null);
     }
 }
+
+document.addEventListener('click', (e) => {
+    const box = document.getElementById('dtBrandRightBox');
+    const wrap = document.getElementById('dtInlineSearchWrap');
+    if (wrap && wrap.classList.contains('open') && box && !box.contains(e.target)) {
+        closeDtSearchBox();
+    }
+});
+
 
 async function filterProductsByBrand(brand, navEl) {
     activeProductBrandFilter = brand || 'ALL';
