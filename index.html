@@ -34,20 +34,34 @@
             </div>
 
             <div class="dt-brand-right" id="dtBrandRightBox">
-                <!-- Trạng thái mặc định: Tài khoản + Kính lúp -->
+                <!-- Trạng thái mặc định: Tài khoản + Kính lúp nét mảnh chuẩn mẫu -->
                 <div id="dtDefaultActions" class="dt-default-actions">
                     <div id="userStatusText" class="dt-user-status">Khách vãng lai (Còn <b>3</b> lượt tính)</div>
                     <button class="dt-auth-btn" onclick="openUserModal()">
-                        <span>👤</span> <span id="userBtnLabel">Đăng nhập</span>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="8" r="4"></circle>
+                            <path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"></path>
+                        </svg>
+                        <span id="userBtnLabel">Đăng nhập</span>
                     </button>
-                    <button class="dt-search-icon-btn" onclick="openDtSearchBox()" title="Tìm kiếm">🔍</button>
+                    <button class="dt-search-icon-btn" onclick="openDtSearchBox()" title="Tìm kiếm" aria-label="Tìm kiếm">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="7"></circle>
+                            <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+                        </svg>
+                    </button>
                 </div>
 
                 <!-- Trạng thái khi bấm Kính lúp: Ô tìm kiếm + Bảng Xu hướng thả xuống -->
                 <div id="dtInlineSearchWrap" class="dt-inline-search-wrap">
                     <div class="dt-inline-input-box">
                         <input type="text" id="dtGlobalSearchInput" placeholder="Nhập nội dung cần tìm..." oninput="filterTrendSuggestions()" onkeydown="if(event.key==='Enter') runHeaderSearch()">
-                        <button class="dt-inline-go" onclick="runHeaderSearch()" title="Tìm kiếm">🔍</button>
+                        <button class="dt-inline-go" onclick="runHeaderSearch()" title="Tìm kiếm" aria-label="Tìm kiếm">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="7"></circle>
+                                <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+                            </svg>
+                        </button>
                         <button class="dt-inline-close" onclick="closeDtSearchBox()" title="Đóng">&times;</button>
                     </div>
                     <div id="dtTrendDropdown" class="dt-trend-dropdown">
