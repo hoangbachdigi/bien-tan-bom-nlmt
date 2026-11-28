@@ -1067,33 +1067,24 @@ input:focus, select:focus { outline: none; border-color: var(--primary); }
     opacity: 1;
     transform: scale(1.06);
 }
-/* === BANNER CÂN XỨNG ĐƯỜNG CHÂN TRỜI (TRỜI HOÀNG HÔN TRÊN - ĐỒI XANH DƯỚI) === */
+/* === BANNER FULL VIỀN 100% CHIỀU NGANG MÀN HÌNH === */
 .banner-box {
     max-width: 100% !important;
-    width: 100%;
+    width: 100% !important;
     height: 190px;
     margin: 0;
-    position: relative;
-    background: linear-gradient(
-        180deg,
-        #8c7260 0%,
-        #b8957a 36%,
-        #4a543c 52%,
-        #1c2b1e 100%
-    );
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    padding: 0 !important;
     overflow: hidden;
 }
 .banner-box img {
+    width: 100% !important;
+    max-width: 100% !important;
     height: 190px !important;
     max-height: 190px !important;
-    width: auto !important;
-    max-width: 1150px !important;
-    object-fit: contain !important;
+    object-fit: cover !important;
+    object-position: center center;
     display: block;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
 }
 
