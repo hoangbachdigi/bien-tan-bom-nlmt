@@ -2,120 +2,203 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Biến Tần Bơm & Điện Năng Lượng Mặt Trời | Kỹ Thuật & Báo Giá</title>
-    <meta name="description" content="Hệ thống tra cứu sản phẩm biến tần bơm năng lượng mặt trời PowerS, Voltique, SAJ, Green Nova, xử lý mã lỗi và công cụ tính toán phối ghép chuẩn thực chiến.">
-    <link rel="stylesheet" href="style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NẮNG SOLAR AI | Biến Tần Bơm & Điện Năng Lượng Mặt Trời</title>
+    <link rel="stylesheet" href="style.css?v=20261128">
 </head>
 <body>
 
-<div class="top-user-bar">
-    <div id="vnDateDisplay" class="date-badge">📅 Đang tải ngày...</div>
-    <div class="user-actions">
-        <span id="userStatusText">Khách vãng lai (Còn <b style="color:#ef4444;">3</b> lượt tính)</span>
-        <button id="userBtnLabel" class="btn-user-pill" onclick="openUserModal()">Đăng nhập</button>
-    </div>
-</div>
-
-<div class="banner-box" id="bannerContainer">
-    <div class="banner-placeholder">
-        <h1>GIẢI PHÁP BIẾN TẦN BƠM & ĐIỆN NĂNG LƯỢNG MẶT TRỜI</h1>
-        <p>Tư vấn kỹ thuật • Phối ghép chuẩn xác • Lập báo giá nhanh chóng</p>
-    </div>
-</div>
-
-<nav class="nav-desktop">
-    <div class="nav-desktop-inner">
-        <div class="nav-item active" onclick="loadSubPage('page-san-pham.html', this)">SẢN PHẨM</div>
-        <div class="nav-item" onclick="loadSubPage('page-xu-ly-loi.html', this)">XỬ LÝ LỖI</div>
-        <div class="nav-item" onclick="loadSubPage('page-tinh-toan.html', this)">CÔNG CỤ</div>
-        <div class="nav-item" onclick="loadSubPage('page-kien-thuc.html', this)">KIẾN THỨC & KINH NGHIỆM</div>
-        <div class="nav-item" onclick="loadSubPage('page-dich-vu.html', this)">DỊCH VỤ</div>
-    </div>
-</nav>
-
-    <nav class="nav-mobile">
-        <div class="nav-mobile-bar" style="justify-content: flex-end;">
-        <button class="hamburger-btn" onclick="toggleMobileDrawer()">☰ Menu</button>
-    </div>
-    <div id="mobileDrawer" class="mobile-drawer">
-        <div class="drawer-item active" onclick="selectMobileDrawer('page-san-pham.html', '📦 Thông tin sản phẩm', this)">SẢN PHẨM</div>
-        <div class="drawer-item" onclick="selectMobileDrawer('page-xu-ly-loi.html', '🛠️ Xử lý mã lỗi biến tần', this)">XỬ LÝ LỖI</div>
-        <div class="drawer-item" onclick="selectMobileDrawer('page-tinh-toan.html', '🧮 Bộ Công Cụ Tính Toán', this)">CÔNG CỤ</div>
-        <div class="drawer-item" onclick="selectMobileDrawer('page-kien-thuc.html', '📚 Kiến thức & Kinh nghiệm', this)">KIẾN THỨC & KINH NGHIỆM</div>
-        <div class="drawer-item" onclick="selectMobileDrawer('page-dich-vu.html', '🤝 Dịch vụ', this)">DỊCH VỤ</div>
-    </div>
-</nav>
-<main id="mainPageContent" class="main-container">
-    <div style="text-align:center; padding:40px; color:#64748b;">Đang tải dữ liệu hệ thống...</div>
-</main>
-
-<div id="globalModal" class="modal-overlay" onclick="if(event.target === this) closeGlobalModal()">
-    <div class="modal-box">
-        <div class="modal-close" onclick="closeGlobalModal()">&times;</div>
-        <div id="globalModalBody"></div>
-    </div>
-</div>
-
-<footer class="site-footer">
-    <div class="footer-inner">
-        <div>
-            <div class="footer-title">⚡ HỆ THỐNG KỸ THUẬT BIẾN TẦN BƠM & SOLAR</div>
-            <p style="margin:0 0 8px; line-height:1.6;">Chuyên cung cấp giải pháp biến tần bơm nước năng lượng mặt trời (Power S, Voltique, SAJ, Green Nova), tấm pin hiệu suất cao và hỗ trợ kỹ thuật 24/24</p>
-            <p style="margin:0; font-size:12.5px; color:#94a3b8;">© 2026 Bản quyền thuộc về Quang Nguyen.</p>
+    <!-- TẦNG 1: BANNER QUẢNG CÁO CHÍNH -->
+    <div class="banner-box" id="bannerContainer">
+        <div class="banner-placeholder">
+            <h1>GIẢI PHÁP BIẾN TẦN BƠM & ĐIỆN NĂNG LƯỢNG MẶT TRỜI</h1>
+            <p>Tư vấn kỹ thuật • Phối ghép chuẩn xác • Lập báo giá nhanh chóng</p>
         </div>
-        <div>
-            <div class="footer-title">📞 HỖ TRỢ KỸ THUẬT & DUYỆT TÀI KHOẢN</div>
-            <p style="margin:0 0 6px;">Liên hệ trực tiếp qua Zalo để được tư vấn chọn cấu hình và mở khóa tính toán không giới hạn:</p>
-            <div style="text-align:left; padding: 14px 10px 24px; font-size: 13px; color: #94a3b8; border-top: 1px dashed #cbd5e1; margin-top: 20px;">
-            👁️ Tổng lượt truy cập hôm nay: <b id="todayVisitCounter" style="color: var(--primary); font-size: 14px;">...</b> lượt
+    </div>
+
+    <!-- TẦNG 2: THANH THƯƠNG HIỆU NẮNG SOLAR AI & TÀI KHOẢN -->
+    <header class="dt-header-bar">
+        <div class="dt-header-inner">
+            <div class="dt-brand-left">
+                <div class="dt-logo-text" onclick="loadSubPage('page-san-pham.html', document.querySelector('.nav-item'))">
+                    <span class="dt-logo-sun">☀️</span> NẮNG <span>SOLAR AI</span>
+                </div>
+                <div class="dt-meta-divider"></div>
+                <div class="dt-meta-info">
+                    <div class="dt-loc">Buôn Ma Thuột</div>
+                    <div id="vnDateDisplay">Thứ 7, 28/11/2026</div>
+                </div>
+                <div class="dt-weather-badge" title="Thời tiết khu vực Tây Nguyên">
+                    <span>🌤️</span> <b>28°C</b>
+                </div>
             </div>
-            <a href="https://zalo.me/0859653338" target="_blank" class="zalo-float-btn">💬 Liên hệ Admin</a>
-        </div>
-    </div>
-</footer>
 
-<script src="solar-db.js"></script>
-<script src="app-core.js"></script>
-<!-- === LINH VẬT TRỢ LÝ KỸ THUẬT SOLAR AI === -->
-<div class="solar-ai-widget" id="solarAiWidget">
-    <div class="solar-ai-box" id="solarAiBox">
-        <div class="solar-ai-head">
-            <span>Nắng Solar AI</span>
-            <button type="button" onclick="toggleSolarAiBox()" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;line-height:1;">&times;</button>
+            <div class="dt-brand-right">
+                <div id="userStatusText" class="dt-user-status">Khách vãng lai (Còn <b>3</b> lượt tính)</div>
+                <button class="dt-auth-btn" onclick="openUserModal()">
+                    <span>👤</span> <span id="userBtnLabel">Đăng nhập</span>
+                </button>
+                <button class="dt-search-icon-btn" onclick="toggleQuickSearchBar()" title="Tìm kiếm sản phẩm / mã lỗi">🔍</button>
+            </div>
         </div>
-        <div class="solar-ai-greet" id="solarAiGreeting" style="min-height: 44px;"></div>
-        <div class="solar-ai-menu" id="solarAiMenu">
-            <button type="button" class="solar-ai-mbtn seq-item" onclick="aiQuickAction('solar')">Tính công suất chuỗi pin và biến tần</button>
-            <button type="button" class="solar-ai-mbtn seq-item" onclick="aiQuickAction('health')">Khám sức khỏe hệ bơm</button>
-            <button type="button" class="solar-ai-mbtn seq-item" onclick="aiQuickAction('error')">Tra mã lỗi biến tần</button>
-            <a class="solar-ai-mbtn seq-item zalo-btn" style="text-decoration:none;" href="https://zalo.me/0859653338" target="_blank" rel="noopener">💬 Liên hệ Admin</a>
-           <!-- <a class="solar-ai-mbtn seq-item zalo-btn" style="text-decoration:none;" href="tel:0859653338">📞 Hotline</a> -->
+
+        <div id="dtQuickSearchRow" class="dt-search-drawer">
+            <div class="dt-search-inner">
+                <input type="text" id="dtGlobalSearchInput" placeholder="Nhập tên biến tần, tấm pin hoặc mã lỗi (VD: E.OC1)..." onkeydown="if(event.key==='Enter') runHeaderSearch()">
+                <button class="btn btn-primary" style="width:auto; padding:7px 16px;" onclick="runHeaderSearch()">Tìm kiếm</button>
+            </div>
+        </div>
+    </header>
+    <!-- TẦNG 3: THANH MENU NGANG ĐA CẤP (DROPDOWN CHO SẢN PHẨM & CÔNG CỤ) -->
+    <nav class="nav-desktop">
+        <div class="nav-desktop-inner">
+            <div class="nav-item active has-dropdown" onclick="filterProductsByBrand('ALL', this)">
+                <span>SẢN PHẨM <small>▾</small></span>
+                <div class="nav-dropdown-menu" onclick="event.stopPropagation()">
+                    <div class="dd-item" onclick="filterProductsByBrand('ALL', this.closest('.nav-item'))">📦 Tất cả sản phẩm kho</div>
+                    <div class="dd-item" onclick="filterProductsByBrand('Power S', this.closest('.nav-item'))">⚡ Biến tần Power S</div>
+                    <div class="dd-item" onclick="filterProductsByBrand('Voltique', this.closest('.nav-item'))">⚡ Biến tần Voltique</div>
+                    <div class="dd-item" onclick="filterProductsByBrand('Green Nova', this.closest('.nav-item'))">⚡ Biến tần Green Nova</div>
+                    <div class="dd-item" onclick="filterProductsByBrand('SAJ', this.closest('.nav-item'))">⚡ Biến tần SAJ</div>
+                    <div class="dd-item" onclick="filterProductsByBrand('Pin', this.closest('.nav-item'))">☀️ Tấm pin năng lượng mặt trời</div>
+                </div>
+            </div>
+
+            <div class="nav-item" onclick="loadSubPage('page-xu-ly-loi.html', this)">XỬ LÝ LỖI</div>
+
+            <div class="nav-item has-dropdown" onclick="loadSubPage('page-tinh-toan.html', this)">
+                <span>CÔNG CỤ <small>▾</small></span>
+                <div class="nav-dropdown-menu" onclick="event.stopPropagation()">
+                    <div class="dd-item" onclick="openToolFromMenu('pump', this.closest('.nav-item'))">💧 Tính công suất bơm</div>
+                    <div class="dd-item" onclick="openToolFromMenu('solar', this.closest('.nav-item'))">☀️ Tính chuỗi pin & biến tần NLMT</div>
+                    <div class="dd-item" onclick="openToolFromMenu('health', this.closest('.nav-item'))">🩺 Khám sức khỏe hệ bơm NLMT</div>
+                    <div class="dd-item" onclick="openToolFromMenu('acc', this.closest('.nav-item'))">🔩 Tính phụ kiện lắp pin</div>
+                    <div class="dd-item" onclick="openToolFromMenu('vdrop', this.closest('.nav-item'))">⚡ Tính sụt áp đường dây</div>
+                    <div class="dd-item" onclick="openToolFromMenu('divider', this.closest('.nav-item'))">🔌 Tính cầu trở phân áp</div>
+                </div>
+            </div>
+
+            <div class="nav-item" onclick="loadSubPage('page-kien-thuc.html', this)">KIẾN THỨC & KINH NGHIỆM</div>
+            <div class="nav-item" onclick="loadSubPage('page-dich-vu.html', this)">ĐẶT LỊCH HỖ TRỢ</div>
+        </div>
+    </nav>
+
+    <!-- THANH MENU MOBILE (CHẠM VÀO MỤC CHA XỔ MENU PHỤ) -->
+    <nav class="nav-mobile">
+        <div class="nav-mobile-bar">
+            <span class="nav-mobile-current" id="mobileCurrentPageLabel">SẢN PHẨM</span>
+            <button class="hamburger-btn" onclick="toggleMobileDrawer()">☰ Menu</button>
+        </div>
+        <div class="mobile-drawer" id="mobileDrawer">
+            <div class="drawer-item active" onclick="toggleMobileSubmenu('mobSubProd')">
+                <span>📦 SẢN PHẨM</span> <span style="float:right;">▾</span>
+            </div>
+            <div id="mobSubProd" class="mob-submenu">
+                <div class="mob-sub-item" onclick="selectMobileProdFilter('ALL', 'Tất cả sản phẩm')">• Tất cả sản phẩm</div>
+                <div class="mob-sub-item" onclick="selectMobileProdFilter('Power S', 'Biến tần Power S')">• Biến tần Power S</div>
+                <div class="mob-sub-item" onclick="selectMobileProdFilter('Voltique', 'Biến tần Voltique')">• Biến tần Voltique</div>
+                <div class="mob-sub-item" onclick="selectMobileProdFilter('Green Nova', 'Biến tần Green Nova')">• Biến tần Green Nova</div>
+                <div class="mob-sub-item" onclick="selectMobileProdFilter('SAJ', 'Biến tần SAJ')">• Biến tần SAJ</div>
+                <div class="mob-sub-item" onclick="selectMobileProdFilter('Pin', 'Tấm pin NLMT')">• Tấm pin năng lượng mặt trời</div>
+            </div>
+
+            <div class="drawer-item" onclick="selectMobileDrawer('page-xu-ly-loi.html', 'XỬ LÝ LỖI', this)">⚠️ XỬ LÝ LỖI</div>
+
+            <div class="drawer-item" onclick="toggleMobileSubmenu('mobSubTool')">
+                <span>🧮 CÔNG CỤ</span> <span style="float:right;">▾</span>
+            </div>
+            <div id="mobSubTool" class="mob-submenu">
+                <div class="mob-sub-item" onclick="selectMobileTool('pump', 'Tính công suất bơm')">• Tính công suất bơm</div>
+                <div class="mob-sub-item" onclick="selectMobileTool('solar', 'Tính chuỗi pin & biến tần')">• Tính chuỗi pin & biến tần NLMT</div>
+                <div class="mob-sub-item" onclick="selectMobileTool('health', 'Khám sức khỏe hệ bơm')">• Khám sức khỏe hệ bơm NLMT</div>
+                <div class="mob-sub-item" onclick="selectMobileTool('acc', 'Tính phụ kiện')">• Tính phụ kiện lắp pin</div>
+                <div class="mob-sub-item" onclick="selectMobileTool('vdrop', 'Tính sụt áp đường dây')">• Tính sụt áp đường dây</div>
+                <div class="mob-sub-item" onclick="selectMobileTool('divider', 'Tính cầu trở phân áp')">• Tính cầu trở phân áp</div>
+            </div>
+
+            <div class="drawer-item" onclick="selectMobileDrawer('page-kien-thuc.html', 'KIẾN THỨC & KINH NGHIỆM', this)">📖 KIẾN THỨC & KINH NGHIỆM</div>
+            <div class="drawer-item" onclick="selectMobileDrawer('page-dich-vu.html', 'ĐẶT LỊCH HỖ TRỢ', this)">📹 ĐẶT LỊCH HỖ TRỢ</div>
+        </div>
+    </nav>
+    <!-- KHU VỰC NỘI DUNG CHÍNH -->
+    <main class="main-container" id="mainPageContent">
+        <div style="text-align:center; padding:40px; color:#64748b;">Đang tải dữ liệu hệ thống...</div>
+    </main>
+
+    <!-- MODAL CHI TIẾT CHUNG -->
+    <div class="modal-overlay" id="globalModal" onclick="if(event.target===this) closeGlobalModal()">
+        <div class="modal-box">
+            <span class="modal-close" onclick="closeGlobalModal()">&times;</span>
+            <div id="globalModalBody"></div>
         </div>
     </div>
 
-    <div class="solar-ai-launcher" onclick="toggleSolarAiBox()" title="Trợ lý Kỹ thuật Solar">
-        <button type="button" class="solar-ai-hide-btn" onclick="event.stopPropagation();document.getElementById('solarAiWidget').style.display='none';" title="Ẩn trợ lý">&times;</button>
-        <svg class="ai-baby-svg" width="42" height="42" viewBox="0 0 64 64" fill="none" xmlns="http://w3.org">
-            <circle cx="32" cy="34" r="18" fill="#FDE68A"/>
-            <path d="M13 28C13 17 21 10 32 10C43 10 51 17 51 28H13Z" fill="#F59E0B"/>
-            <rect x="10" y="26" width="44" height="4" rx="2" fill="#D97706"/>
-            <rect x="27" y="13" width="10" height="8" rx="2" fill="#FEF3C7"/>
-            <path d="M32 14L29.5 17.5H32L31 20.5L34.5 16.5H32L32 14Z" fill="#0284C7"/>
-            <g class="ai-baby-eye">
-                <circle cx="25" cy="34" r="2.3" fill="#1E293B"/>
-                <circle cx="25.7" cy="33.3" r="0.8" fill="#FFFFFF"/>
-            </g>
-            <g class="ai-baby-eye">
-                <circle cx="39" cy="34" r="2.3" fill="#1E293B"/>
-                <circle cx="39.7" cy="33.3" r="0.8" fill="#FFFFFF"/>
-            </g>
-            <path d="M26 41C28 43.5 36 43.5 38 41" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>
-            <path d="M16 56C18 49 24 47 32 47C40 47 46 49 48 56" fill="#0284C7"/>
-        </svg>
-        <span class="solar-ai-badge">AI</span>
+    <!-- TRÌNH XEM ẢNH SẢN PHẨM TOÀN MÀN HÌNH KIỂU DÂN TRÍ (LIGHTBOX GALLERY) -->
+    <div id="imgLightboxOverlay" class="lb-overlay">
+        <div class="lb-topbar">
+            <div class="lb-counter" id="lbCounterText">1 / 1</div>
+            <div class="lb-controls">
+                <button class="lb-btn" onclick="zoomLightbox(0.25)" title="Phóng to">🔍+</button>
+                <button class="lb-btn" onclick="zoomLightbox(-0.25)" title="Thu nhỏ">🔍-</button>
+                <button class="lb-btn" onclick="resetLightboxZoom()" title="Kích thước gốc">1:1</button>
+                <button class="lb-btn" onclick="toggleLightboxFullscreen()" title="Toàn màn hình">⛶</button>
+                <button class="lb-btn lb-share-btn" onclick="shareFromLightbox()" title="Sao chép link chia sẻ">🔗 Chia sẻ</button>
+                <button class="lb-btn lb-close-btn" onclick="closeImgLightbox()" title="Đóng">&times;</button>
+            </div>
+        </div>
+
+        <div class="lb-stage" onclick="if(event.target===this) closeImgLightbox()">
+            <button class="lb-nav lb-prev" onclick="stepLightbox(-1)">&#10094;</button>
+            <img id="lbMainImage" class="lb-img" src="" alt="Xem ảnh sản phẩm">
+            <button class="lb-nav lb-next" onclick="stepLightbox(1)">&#10095;</button>
+        </div>
+
+        <div class="lb-thumbs-bar" id="lbThumbsBar"></div>
     </div>
-</div>
+
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div>
+                <div class="footer-title">⚡ HỆ THỐNG KỸ THUẬT BIẾN TẦN BƠM & SOLAR</div>
+                <p style="margin:0 0 8px; line-height:1.5;">Chuyên cung cấp giải pháp biến tần bơm nước năng lượng mặt trời (Power S, Voltique, SAJ, Green Nova), tấm pin hiệu suất cao và hỗ trợ kỹ thuật 24/24</p>
+                <p style="margin:0; font-size:12.5px; opacity:0.8;">© 2026 Bản quyền thuộc về Quang Nguyen.</p>
+            </div>
+            <div>
+                <div class="footer-title">📞 HỖ TRỢ KỸ THUẬT & DUYỆT TÀI KHOẢN</div>
+                <p style="margin:0 0 8px; line-height:1.5;">Liên hệ trực tiếp qua Zalo để được tư vấn chọn cấu hình và mở khóa tính toán không giới hạn:</p>
+                <div style="margin-bottom:8px; color:#f8fafc;">👁 Tổng lượt truy cập hôm nay: <b id="todayVisitCounter" style="color:#38bdf8;">...</b> lượt</div>
+                <a href="https://zalo.me" target="_blank" class="zalo-float-btn">💬 Liên hệ Admin</a>
+            </div>
+        </div>
+    </footer>
+
+    <div class="solar-ai-widget" id="solarAiWidget">
+        <div class="solar-ai-box" id="solarAiBox">
+            <div class="solar-ai-head">
+                <span>☀️ Nắng Solar AI</span>
+                <span style="cursor:pointer; font-size:18px;" onclick="toggleSolarAiBox()">&times;</span>
+            </div>
+            <div class="solar-ai-greet" id="solarAiGreeting"></div>
+            <div class="solar-ai-menu" id="solarAiMenu">
+                <button class="solar-ai-mbtn seq-item" onclick="aiQuickAction('solar')">☀️ Tính công suất chuỗi pin và biến tần</button>
+                <button class="solar-ai-mbtn seq-item" onclick="aiQuickAction('health')">🩺 Khám sức khỏe hệ bơm</button>
+                <button class="solar-ai-mbtn seq-item" onclick="aiQuickAction('error')">⚠️ Tra mã lỗi biến tần</button>
+                <button class="solar-ai-mbtn zalo-btn seq-item" onclick="aiQuickAction('service')">📹 Đặt lịch hỗ trợ</button>
+            </div>
+        </div>
+        <div class="solar-ai-launcher" onclick="toggleSolarAiBox()" title="Trợ lý Nắng Solar AI">
+            <svg class="ai-baby-svg" width="42" height="42" viewBox="0 0 64 64">
+                <circle cx="32" cy="34" r="18" fill="#fde68a"/>
+                <path d="M16 26 C18 14, 46 14, 48 26" fill="#0284c7"/>
+                <circle class="ai-baby-eye" cx="26" cy="34" r="2.5" fill="#0f172a"/>
+                <circle class="ai-baby-eye" cx="38" cy="34" r="2.5" fill="#0f172a"/>
+                <path d="M27 41 Q32 45 37 41" stroke="#0f172a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+            </svg>
+            <span class="solar-ai-badge">AI</span>
+        </div>
+    </div>
+
+    <script src="solar-db.js?v=20261128"></script>
+    <script src="app-core.js?v=20261128"></script>
 </body>
 </html>
-    
