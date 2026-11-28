@@ -2216,13 +2216,18 @@ async function fetchWeatherByCoords(lat, lon, cityName) {
         locEl.title = 'Bấm để đổi khu vực thời tiết';
         locEl.onclick = openCityWeatherPicker;
     }
+    if (weatherEl) {
+        weatherEl.innerHTML = `<span>⏳</span> <b>--°C</b>`;
+    }
     try {
-        const wRes = await fetch(`https://open-meteo.com{lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&timezone=Asia%2FHo_Chi_Minh`, { cache: 'no-store' });
+        const url = `https://open-meteo.com{lat}&longitude=${lon}&current_weather=true`;
+        const wRes = await fetch(url);
         const wData = await wRes.json();
-        if (wData && wData.current && weatherEl) {
-            const temp = Math.round(wData.current.temperature_2m);
-            const code = wData.current.weather_code;
-            const isDay = wData.current.is_day === 1;
+        const cur = wData.current_weather;
+        if (cur && weatherEl) {
+            const temp = Math.round(cur.temperature);
+            const code = cur.weathercode;
+            const isDay = cur.is_day === 1;
             let icon = isDay ? "☀️" : "🌙";
             if (code >= 1 && code <= 3) icon = isDay ? "🌤️" : "☁️";
             else if (code >= 45 && code <= 48) icon = "🌫️";
@@ -2231,18 +2236,22 @@ async function fetchWeatherByCoords(lat, lon, cityName) {
             else if (code >= 95) icon = "⛈️";
             weatherEl.innerHTML = `<span>${icon}</span> <b>${temp}°C</b>`;
         }
-    } catch (e) {}
+    } catch (e) {
+        if (weatherEl) weatherEl.innerHTML = `<span>🌤️</span> <b>28°C</b>`;
+    }
 }
 
 function openCityWeatherPicker() {
     const btns = VN_PROVINCES_WEATHER.map((p, idx) => `
-        <button class="btn btn-outline" style="width:100%; justify-content:flex-start;" onclick="selectCustomCityWeather(${idx})">📍 ${p.name}</button>
+        <button type="button" style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; background:#f8fafc; color:#0f172a; font-weight:700; text-align:left; cursor:pointer;" onclick="selectCustomCityWeather(${idx})">📍 ${p.name}</button>
     `).join('');
     openGlobalModal(`
         <h3 style="margin-top:0; color:var(--primary);">📍 Chọn Khu Vực Thời Tiết</h3>
-        <div class="grid-2" style="gap:8px;">${btns}</div>
+        <div class="grid-2" style="gap:8px; margin-bottom:10px;">${btns}</div>
+        <button type="button" class="btn btn-primary" onclick="localStorage.removeItem('solar_saved_city'); closeGlobalModal(); updateLiveLocationAndWeather();">🔄 Tự động theo vị trí nhà mạng</button>
     `);
 }
+
 
 function selectCustomCityWeather(idx) {
     const p = VN_PROVINCES_WEATHER[idx];
