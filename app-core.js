@@ -66,7 +66,7 @@ async function loadSubPage(pageFile, navElement) {
         container.innerHTML = await response.text();
         if (pageFile === 'page-san-pham.html') renderProductsPage(1);
         if (pageFile === 'page-xu-ly-loi.html') renderErrorsPage(1);
-        if (pageFile === 'page-tinh-toan.html') renderToolsPage(1);
+        if (pageFile === 'page-tinh-toan.html') openCalcToolModal(window.currentSelectedToolId || 'solar');
         if (pageFile === 'page-kien-thuc.html') renderKnowledgePage();
         if (pageFile === 'page-dich-vu.html') initServiceBookingPage();
     } catch (error) {
@@ -581,17 +581,21 @@ const CALC_TOOLS_LIST = [
     { id: 'divider', icon: '🔌', title: 'Tính cầu trở phân áp', desc: 'Tính điện áp đầu ra Vout và dòng tiêu thụ cho mạch cảm biến, đo lường.' }
 ];
 
-function renderToolsPage(page) {
-    const grid = document.getElementById('toolsGridArea');
-    const pag = document.getElementById('toolsPagination');
-    if (!grid) return;
-    const perPage = 9;
-    const totalPages = Math.ceil(CALC_TOOLS_LIST.length / perPage);
-    const items = CALC_TOOLS_LIST.slice((page - 1) * perPage, page * perPage);
+window.currentSelectedToolId = 'solar';
 
-    grid.innerHTML = items.map(t => `<div class="item-card" onclick="openCalcToolModal('${t.id}')" style="padding:16px; text-align:center;"><div style="font-size:32px; margin-bottom:8px;">${t.icon}</div><h3 class="card-heading" style="color:var(--primary);">${t.title}</h3><p class="card-desc-2line">${t.desc}</p></div>`).join('');
-    pag.innerHTML = totalPages > 1 ? Array.from({ length: totalPages }, (_, i) => `<button class="page-btn ${i + 1 === page ? 'active' : ''}" onclick="renderToolsPage(${i + 1})">${i + 1}</button>`).join('') : '';
+function renderToolInPage(htmlContent) {
+    const host = document.getElementById('toolDirectHost');
+    if (host) {
+        host.innerHTML = htmlContent;
+    } else {
+        openGlobalModal(htmlContent);
+    }
 }
+
+function renderToolsPage(page) {
+    openCalcToolModal(window.currentSelectedToolId || 'solar');
+}
+
 function buildGroupedPanelOptions(defaultPower, addCustomSelected) {
     const brands = ["Jinko Solar", "Astronergy", "Trina Solar", "TCL Solar"];
     let html = "";
@@ -613,8 +617,9 @@ function buildGroupedPanelOptions(defaultPower, addCustomSelected) {
 }
 
 function openCalcToolModal(toolId) {
+    window.currentSelectedToolId = toolId;
     if (toolId === 'pump') {
-        openGlobalModal(`
+        renderToolInPage(`
             <h3 style="margin-top:0; color:var(--primary);">💧 Tính Công Suất Máy Bơm Chuẩn Thủy Lực</h3>
             <div class="grid-2" style="gap:10px;">
                 <div class="form-group"><label>Loại bơm:</label><select id="calcSource"><option value="gieng">Giếng khoan sâu (Bơm hỏa tiễn)</option><option value="ho" selected>Ao, hồ, sông (Bơm cạn / trục đứng)</option></select></div>
@@ -633,7 +638,7 @@ function openCalcToolModal(toolId) {
         `);
     } else if (toolId === 'solar') {
         const panelOpts = buildGroupedPanelOptions(580, false);
-        openGlobalModal(`
+        renderToolInPage(`
             <h3 style="margin-top:0; color:var(--primary); font-size:17px;">⚡ Tính Toán Chuỗi Pin & Biến Tần Bơm NLMT</h3>
             <div class="solar-sec-box" style="margin-bottom:12px;">
                 <div class="solar-sec-title">0. Thông số máy bơm</div>
@@ -719,7 +724,7 @@ function openCalcToolModal(toolId) {
         });
         invOpts += `<option value="custom" selected>-- Tự nhập thông số biến tần của khách --</option>`;
 
-        openGlobalModal(`
+        renderToolInPage(`
             <h3 style="margin-top:0; color:var(--primary); font-size:17px;">🩺 Khám sức khỏe hệ bơm NLMT</h3>
             <div class="solar-sec-box" style="margin-bottom:12px;">
                 <div class="solar-sec-title">1. Thông số Máy bơm hiện tại</div>
@@ -774,10 +779,8 @@ function openCalcToolModal(toolId) {
             <button class="btn btn-primary" style="font-size:15px;" onclick="checkLimitAndRun(execSolarHealthCheck)">🔍 KHÁM SỨC KHỎE HỆ THỐNG</button>
             <div id="toolModalResult" style="margin-top:12px;"></div>
         `);
-    }
-
-    else if (toolId === 'acc') {
-        openGlobalModal(`
+    } else if (toolId === 'acc') {
+        renderToolInPage(`
             <h3 style="margin-top:0; color:var(--primary);">🔩 Tính Phụ Kiện Lắp Pin Áp Mái</h3>
             <div class="form-group"><label>Tổng số lượng tấm pin (tấm):</label><input type="number" id="accTotalPanels" value="18"></div>
             <div class="form-group"><label>Số dãy pin lắp đặt (dãy):</label><input type="number" id="accRows" value="2"></div>
@@ -786,7 +789,7 @@ function openCalcToolModal(toolId) {
             <div id="toolModalResult" class="result-box"></div>
         `);
     } else if (toolId === 'vdrop') {
-        openGlobalModal(`
+        renderToolInPage(`
             <h3 style="margin-top:0; color:var(--primary);">⚡ Tính Sụt Áp Trên Đường Dây</h3>
             <div class="grid-2" style="gap:10px;">
                 <div class="form-group"><label>Hệ thống điện:</label><select id="vdSystem"><option value="380">3 Pha 380V (AC)</option><option value="220">1 Pha 220V (AC)</option><option value="550">Điện mặt trời DC (~550V)</option></select></div>
@@ -801,7 +804,7 @@ function openCalcToolModal(toolId) {
             <div id="toolModalResult" class="result-box"></div>
         `);
     } else if (toolId === 'divider') {
-        openGlobalModal(`
+        renderToolInPage(`
             <h3 style="margin-top:0; color:var(--primary);">🔌 Tính Cầu Trở Phân Áp</h3>
             <div class="form-group"><label>Điện áp nguồn đầu vào Vin (V):</label><input type="number" id="divVin" value="24" step="0.1"></div>
             <div class="grid-2" style="gap:10px;">
@@ -813,6 +816,7 @@ function openCalcToolModal(toolId) {
         `);
     }
 }
+
 
 function cleanPumpExprInput() {
     const inputEl = document.getElementById('spPumpExpr');
@@ -1515,18 +1519,21 @@ function playSolarAiIntro() {
     }, 24);
 }
 
-function aiQuickAction(type) {
+async function aiQuickAction(type) {
     toggleSolarAiBox();
-    if (type === 'solar') openCalcToolModal('solar');
-    else if (type === 'health') openCalcToolModal('health');
-    else if (type === 'error') {
+    if (type === 'solar' || type === 'health') {
+        window.currentSelectedToolId = type;
         const navItems = document.querySelectorAll('.nav-item');
-        const errTab = navItems.length > 1 ? navItems[1] : null;
-        const lblEl = document.getElementById('mobileCurrentPageLabel');
-        if (lblEl) lblEl.innerText = 'Xử lý lỗi';
-        loadSubPage('page-xu-ly-loi.html', errTab);
+        await loadSubPage('page-tinh-toan.html', navItems[2] || null);
+    } else if (type === 'error') {
+        const navItems = document.querySelectorAll('.nav-item');
+        await loadSubPage('page-xu-ly-loi.html', navItems[1] || null);
+    } else if (type === 'service') {
+        const navItems = document.querySelectorAll('.nav-item');
+        await loadSubPage('page-dich-vu.html', navItems[4] || null);
     }
 }
+
 /* === TRANG DỊCH VỤ VIDEO CALL 1:1 - BƯỚC 1: CHỌN NGÀY & GIỜ === */
 const VN_PUBLIC_HOLIDAYS = [
     "01-01", "30-04", "01-05", "02-09", "03-09",
