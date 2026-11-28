@@ -1156,4 +1156,36 @@ input:focus, select:focus { outline: none; border-color: var(--primary); }
     -webkit-mask-image: none !important;
     mask-image: none !important;
 }
+/* === HIỆU ỨNG MỞ RỘNG Ô TÌM KIẾM & XỔ XU HƯỚNG TỪ TỪ MƯỢT MÀ === */
+@keyframes dtSearchExpand {
+    from {
+        opacity: 0;
+        transform: scaleX(0.45);
+        transform-origin: right center;
+    }
+    to {
+        opacity: 1;
+        transform: scaleX(1);
+        transform-origin: right center;
+    }
+}
+
+@keyframes dtTrendDropDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.dt-inline-search-wrap.open .dt-inline-input-box {
+    animation: dtSearchExpand 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.dt-inline-search-wrap.open .dt-trend-dropdown {
+    animation: dtTrendDropDown 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
 
