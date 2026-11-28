@@ -2185,6 +2185,54 @@ document.getElementById('lbMainImage')?.addEventListener('click', () => {
     lbState.scale = lbState.scale > 1 ? 1 : 1.75;
     renderLightboxView();
 });
+/* === TỰ ĐỘNG CẬP NHẬT VỊ TRÍ & THỜI TIẾT THỰC TẾ THEO NGƯỜI DÙNG === */
+function renderVietnamDate() {
+    const el = document.getElementById('vnDateDisplay');
+    if (!el) return;
+    try {
+        const now = new Date();
+        const opts = { timeZone: 'Asia/Ho_Chi_Minh', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' };
+        const vnStr = now.toLocaleDateString('vi-VN', opts);
+        el.innerText = vnStr.charAt(0).toUpperCase() + vnStr.slice(1);
+    } catch (e) { el.innerText = "Hôm nay"; }
+}
+
+async function updateLiveLocationAndWeather() {
+    const locEl = document.querySelector('.dt-loc');
+    const weatherEl = document.querySelector('.dt-weather-badge');
+    let lat = 12.6667, lon = 108.0500, city = "Buôn Ma Thuột";
+
+    try {
+        const geoRes = await fetch('https://ipwho.is', { cache: 'no-store' });
+        const geo = await geoRes.json();
+        if (geo && geo.success && geo.latitude && geo.longitude) {
+            lat = geo.latitude;
+            lon = geo.longitude;
+            city = (geo.city || geo.region || "Việt Nam").replace(/Province|City|Thành phố|Tỉnh/gi, '').trim();
+        }
+    } catch (e) {}
+
+    if (locEl) locEl.innerText = city;
+
+    try {
+        const wRes = await fetch(`https://open-meteo.com{lat}&longitude=${lon}&current_weather=true`);
+        const wData = await wRes.json();
+        if (wData && wData.current_weather && weatherEl) {
+            const temp = Math.round(wData.current_weather.temperature);
+            const code = wData.current_weather.weathercode;
+            let icon = "☀️";
+            if (code >= 1 && code <= 3) icon = "🌤️";
+            else if (code >= 45 && code <= 48) icon = "🌫️";
+            else if (code >= 51 && code <= 67) icon = "🌦️";
+            else if (code >= 71 && code <= 86) icon = "🌧️";
+            else if (code >= 95) icon = "⛈️";
+            weatherEl.innerHTML = `<span>${icon}</span> <b>${temp}°C</b>`;
+        }
+    } catch (e) {}
+}
+
+renderVietnamDate();
+updateLiveLocationAndWeather();
 
 
 
