@@ -555,21 +555,92 @@ input:focus, select:focus { outline: none; border-color: var(--primary); }
     padding: 4px 6px;
     color: #334155;
 }
-.dt-search-drawer {
-    display: none;
-    background: #f8fafc;
-    border-top: 1px solid #e2e8f0;
-    padding: 8px 14px;
+/* === Ô TÌM KIẾM TẠI CHỖ & BẢNG XU HƯỚNG KIỂU DÂN TRÍ === */
+.dt-default-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
-.dt-search-drawer.open {
+.dt-inline-search-wrap {
+    display: none;
+    position: relative;
+}
+.dt-inline-search-wrap.open {
     display: block;
 }
-.dt-search-inner {
-    max-width: 1150px;
-    margin: 0 auto;
+.dt-inline-input-box {
     display: flex;
-    gap: 8px;
+    align-items: center;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 2px 6px 2px 10px;
+    width: 310px;
+    max-width: 72vw;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
 }
+.dt-inline-input-box input {
+    border: none !important;
+    padding: 6px 4px !important;
+    font-size: 13.5px;
+    flex: 1;
+    outline: none;
+    background: transparent;
+}
+.dt-inline-go, .dt-inline-close {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 15px;
+    color: #475569;
+    padding: 4px 6px;
+}
+.dt-inline-close {
+    font-size: 18px;
+    color: #94a3b8;
+}
+.dt-inline-close:hover { color: var(--danger); }
+
+.dt-trend-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    width: 100%;
+    min-width: 300px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+    z-index: 1200;
+    overflow: hidden;
+}
+.dt-trend-head {
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    border-bottom: 1px solid #f1f5f9;
+    background: #f8fafc;
+}
+.dt-trend-item {
+    padding: 9px 14px;
+    font-size: 13.5px;
+    color: #334155;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: 0.15s;
+}
+.dt-trend-item:hover {
+    background: #eff6ff;
+    color: var(--primary);
+}
+.dt-trend-hash {
+    color: #94a3b8;
+    font-weight: 700;
+}
+
 
 /* Menu phụ thả xuống khi rê chuột (Desktop) & chạm mở (Mobile) */
 .nav-item.has-dropdown {
