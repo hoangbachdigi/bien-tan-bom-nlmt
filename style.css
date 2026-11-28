@@ -1203,4 +1203,15 @@ input:focus, select:focus { outline: none; border-color: var(--primary); }
         line-height: 1.35;
     }
 }
+/* === ĐỔI CHỮ MENU SANG MÀU ĐEN SẮC NÉT === */
+.nav-item,
+.dd-item,
+.drawer-item,
+.mob-sub-item {
+    color: #000000 !important;
+}
+.nav-item:hover,
+.dd-item:hover {
+    color: var(--primary) !important;
+}
 
