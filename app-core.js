@@ -145,7 +145,7 @@ function updateTopUserBar() {
     const aiGreetEl = document.getElementById('solarAiGreeting');
     if (aiGreetEl) {
         const displayName = currentUser ? `<b>${currentUser.username}</b>` : "bạn";
-        aiGreetEl.innerHTML = `Chào ${displayName}, chúc bạn một ngày bứt phá, chốt được nhiều đơn. Bạn cần hỗ trợ gì không?`;
+        aiGreetEl.innerHTML = `Chào ${displayName}, chúc bạn một ngày tràn đầy năng lượng. Bạn cần tôi hỗ trợ gì không?`;
     }
 }
 
