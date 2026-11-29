@@ -1236,3 +1236,43 @@ input:focus, select:focus { outline: none; border-color: var(--primary); }
 #mainPageContent .card-panel h3 {
     font-size: 14.5px !important;
 }
+/* === TĂNG KÍCH THƯỚC THANH THƯƠNG HIỆU NẮNG SOLAR AI & Ô TÌM KIẾM === */
+.dt-header-inner {
+    padding: 15px 18px !important;
+}
+.dt-logo-text {
+    font-size: 27px !important;
+    letter-spacing: -0.4px;
+}
+.dt-meta-divider {
+    height: 34px !important;
+}
+.dt-meta-info {
+    font-size: 13px !important;
+}
+.dt-weather-badge {
+    font-size: 14.5px !important;
+}
+.dt-auth-btn {
+    padding: 7px 14px !important;
+    font-size: 13.5px !important;
+}
+.dt-search-icon-btn {
+    padding: 6px 8px !important;
+}
+.dt-inline-input-box {
+    width: 340px !important;
+    padding: 4px 8px 4px 12px !important;
+}
+.dt-inline-input-box input {
+    font-size: 14px !important;
+    padding: 7px 4px !important;
+}
+@media (max-width: 768px) {
+    .dt-header-inner {
+        padding: 11px 12px !important;
+    }
+    .dt-logo-text {
+        font-size: 20px !important;
+    }
+}
