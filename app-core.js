@@ -2227,3 +2227,27 @@ document.getElementById('lbMainImage')?.addEventListener('click', () => {
         console.log("Open-Meteo error:", e);
     }
 })();
+/* === TỰ ĐỘNG TẠO BIỂU TƯỢNG CHỮ N TRÊN TAB TRÌNH DUYỆT (FAVICON) === */
+(function() {
+    const cv = document.createElement('canvas');
+    cv.width = 64; cv.height = 64;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#0066cc';
+    ctx.beginPath();
+    ctx.roundRect(0, 0, 64, 64, 16);
+    ctx.fill();
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.arc(50, 14, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 40px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('N', 32, 35);
+    let link = document.querySelector("link[rel*='icon']") || document.createElement('link');
+    link.rel = 'icon';
+    link.type = 'image/png';
+    link.href = cv.toDataURL('image/png');
+    document.head.appendChild(link);
+})();
