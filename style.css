@@ -1215,3 +1215,24 @@ input:focus, select:focus { outline: none; border-color: var(--primary); }
     color: var(--primary) !important;
 }
 
+/* === TINH CHỈNH CỠ CHỮ MENU 13PX, HOVER KHÔNG ĐỔI NỀN & TIÊU ĐỀ DANH MỤC 14.5PX === */
+.nav-item {
+    font-size: 13px !important;
+    padding: 11px 8px !important;
+}
+.nav-item:hover,
+.nav-item.active:hover {
+    background: transparent !important;
+    color: var(--primary) !important;
+}
+.dd-item {
+    font-size: 13px !important;
+}
+.dd-item:hover {
+    background: transparent !important;
+    color: var(--primary) !important;
+}
+#mainPageContent .card-panel h2,
+#mainPageContent .card-panel h3 {
+    font-size: 14.5px !important;
+}
