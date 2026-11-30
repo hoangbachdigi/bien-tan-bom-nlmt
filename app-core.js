@@ -1906,9 +1906,9 @@ function renderSrvStep4() {
     }
 
     const flowSteps = [
-        "Khách gửi yêu cầu",
-        "Tele sale gọi lại xác nhận",
-        "Kỹ thuật viên gọi lại hỗ trợ",
+        "Gửi yêu cầu",
+        "Xác nhận",
+        "Kỹ thuật viên hỗ trợ",
         "Kết thúc"
     ];
 
