@@ -1,40 +1,42 @@
+// verified: true = đã đối chiếu datasheet hãng (isc, bPmax, bVoc, bIsc: %/°C, fuse: cầu chì chuỗi tối đa A)
+// verified: false = CHƯA có datasheet để đối chiếu, công cụ dùng giá trị ước tính cho isc và hệ số nhiệt
 const SOLAR_PANELS_DB = [
     // === HÃNG JINKO SOLAR 2 MẶT KÍNH (23 MÃ: 530W - 635W) ===
-    { brand: "Jinko Solar", name: "Jinko Solar 530W (JKM530M-72HL4-BDVP)", power: 530, imp: 13.09, vmp: 40.49, voc: 48.99, priceWp: 2800 },
-    { brand: "Jinko Solar", name: "Jinko Solar 535W (JKM535M-72HL4-BDVP)", power: 535, imp: 13.17, vmp: 40.63, voc: 49.13, priceWp: 2820 },
-    { brand: "Jinko Solar", name: "Jinko Solar 540W (JKM540M-72HL4-BDVP)", power: 540, imp: 13.25, vmp: 40.76, voc: 49.26, priceWp: 2840 },
-    { brand: "Jinko Solar", name: "Jinko Solar 545W (JKM545M-72HL4-BDVP)", power: 545, imp: 13.33, vmp: 40.89, voc: 49.39, priceWp: 2860 },
-    { brand: "Jinko Solar", name: "Jinko Solar 550W (JKM550M-72HL4-BDVP)", power: 550, imp: 13.41, vmp: 41.02, voc: 49.52, priceWp: 2880 },
-    { brand: "Jinko Solar", name: "Jinko Solar 560W (JKM560N-72HL4-BDV)", power: 560, imp: 13.35, vmp: 41.95, voc: 50.67, priceWp: 2900 },
-    { brand: "Jinko Solar", name: "Jinko Solar 565W (JKM565N-72HL4-BDV)", power: 565, imp: 13.41, vmp: 42.14, voc: 50.87, priceWp: 2910 },
-    { brand: "Jinko Solar", name: "Jinko Solar 570W (JKM570N-72HL4-BDV)", power: 570, imp: 13.48, vmp: 42.29, voc: 51.07, priceWp: 2920 },
-    { brand: "Jinko Solar", name: "Jinko Solar 575W (JKM575N-72HL4-BDV)", power: 575, imp: 13.55, vmp: 42.44, voc: 51.27, priceWp: 2930 },
-    { brand: "Jinko Solar", name: "Jinko Solar 580W (JKM580N-72HL4-BDV)", power: 580, imp: 13.22, vmp: 43.88, voc: 52.50, priceWp: 2950 },
-    { brand: "Jinko Solar", name: "Jinko Solar 590W 156-cell (JKM590N-78HL4-BDV)", power: 590, imp: 13.14, vmp: 44.91, voc: 54.76, priceWp: 2965 },
-    { brand: "Jinko Solar", name: "Jinko Solar 595W 156-cell (JKM595N-78HL4-BDV)", power: 595, imp: 13.20, vmp: 45.08, voc: 54.90, priceWp: 2970 },
-    { brand: "Jinko Solar", name: "Jinko Solar 600W 132-cell (JKM600N-66HL4M-BDV)", power: 600, imp: 14.89, vmp: 40.30, voc: 48.43, priceWp: 2970 },
-    { brand: "Jinko Solar", name: "Jinko Solar 600W 156-cell (JKM600N-78HL4-BDV)", power: 600, imp: 13.26, vmp: 45.25, voc: 55.03, priceWp: 2975 },
-    { brand: "Jinko Solar", name: "Jinko Solar 605W 132-cell (JKM605N-66HL4M-BDV)", power: 605, imp: 14.95, vmp: 40.47, voc: 48.61, priceWp: 2980 },
-    { brand: "Jinko Solar", name: "Jinko Solar 605W 156-cell (JKM605N-78HL4-BDV)", power: 605, imp: 13.32, vmp: 45.42, voc: 55.17, priceWp: 2985 },
-    { brand: "Jinko Solar", name: "Jinko Solar 610W 132-cell (JKM610N-66HL4M-BDV)", power: 610, imp: 15.01, vmp: 40.64, voc: 48.79, priceWp: 2990 },
-    { brand: "Jinko Solar", name: "Jinko Solar 610W 156-cell (JKM610N-78HL4-BDV)", power: 610, imp: 13.38, vmp: 45.60, voc: 55.31, priceWp: 2995 },
-    { brand: "Jinko Solar", name: "Jinko Solar 615W (JKM615N-66HL4M-BDV)", power: 615, imp: 15.07, vmp: 40.81, voc: 48.97, priceWp: 3000 },
-    { brand: "Jinko Solar", name: "Jinko Solar 620W (JKM620N-66HL4M-BDV)", power: 620, imp: 15.22, vmp: 40.74, voc: 49.08, priceWp: 3010 },
-    { brand: "Jinko Solar", name: "Jinko Solar 625W (JKM625N-66HL4M-BDV)", power: 625, imp: 15.29, vmp: 40.90, voc: 49.28, priceWp: 3020 },
-    { brand: "Jinko Solar", name: "Jinko Solar 630W (JKM630N-66HL4M-BDV)", power: 630, imp: 15.36, vmp: 41.02, voc: 49.48, priceWp: 3060 },
-    { brand: "Jinko Solar", name: "Jinko Solar 635W (JKM635N-66HL4M-BDV)", power: 635, imp: 15.42, vmp: 41.18, voc: 49.68, priceWp: 3090 },
+    { brand: "Jinko Solar", name: "Jinko Solar 530W (JKM530M-72HL4-BDVP)", power: 530, imp: 13.09, vmp: 40.49, voc: 48.99, priceWp: 2800, isc: 13.77, bPmax: -0.35, bVoc: -0.28, bIsc: 0.048, fuse: 30, verified: true },
+    { brand: "Jinko Solar", name: "Jinko Solar 535W (JKM535M-72HL4-BDVP)", power: 535, imp: 13.17, vmp: 40.63, voc: 49.13, priceWp: 2820, isc: 13.85, bPmax: -0.35, bVoc: -0.28, bIsc: 0.048, fuse: 30, verified: true },
+    { brand: "Jinko Solar", name: "Jinko Solar 540W (JKM540M-72HL4-BDVP)", power: 540, imp: 13.25, vmp: 40.76, voc: 49.26, priceWp: 2840, isc: 13.93, bPmax: -0.35, bVoc: -0.28, bIsc: 0.048, fuse: 30, verified: true },
+    { brand: "Jinko Solar", name: "Jinko Solar 545W (JKM545M-72HL4-BDVP)", power: 545, imp: 13.33, vmp: 40.89, voc: 49.39, priceWp: 2860, isc: 14.01, bPmax: -0.35, bVoc: -0.28, bIsc: 0.048, fuse: 30, verified: true },
+    { brand: "Jinko Solar", name: "Jinko Solar 550W (JKM550M-72HL4-BDVP)", power: 550, imp: 13.41, vmp: 41.02, voc: 49.52, priceWp: 2880, isc: 14.09, bPmax: -0.35, bVoc: -0.28, bIsc: 0.048, fuse: 30, verified: true },
+    { brand: "Jinko Solar", name: "Jinko Solar 560W (JKM560N-72HL4-BDV)", power: 560, imp: 13.35, vmp: 41.95, voc: 50.67, priceWp: 2900, isc: 14.13, bPmax: -0.3, bVoc: -0.25, bIsc: 0.046, fuse: 30, verified: true },
+    { brand: "Jinko Solar", name: "Jinko Solar 565W (JKM565N-72HL4-BDV)", power: 565, imp: 13.41, vmp: 42.14, voc: 50.87, priceWp: 2910, isc: 14.19, bPmax: -0.3, bVoc: -0.25, bIsc: 0.046, fuse: 30, verified: true },
+    { brand: "Jinko Solar", name: "Jinko Solar 570W (JKM570N-72HL4-BDV)", power: 570, imp: 13.48, vmp: 42.29, voc: 51.07, priceWp: 2920, isc: 14.25, bPmax: -0.3, bVoc: -0.25, bIsc: 0.046, fuse: 30, verified: true },
+    { brand: "Jinko Solar", name: "Jinko Solar 575W (JKM575N-72HL4-BDV)", power: 575, imp: 13.55, vmp: 42.44, voc: 51.27, priceWp: 2930, isc: 14.31, bPmax: -0.3, bVoc: -0.25, bIsc: 0.046, fuse: 30, verified: true },
+    { brand: "Jinko Solar", name: "Jinko Solar 580W Eagle (JKM580N-72HL4-BDV)", power: 580, imp: 13.22, vmp: 43.88, voc: 52.50, priceWp: 2950, isc: 13.95, bPmax: -0.29, bVoc: -0.25, bIsc: 0.045, fuse: 30, verified: true },
+    { brand: "Jinko Solar", name: "Jinko Solar 590W 156-cell (JKM590N-78HL4-BDV)", power: 590, imp: 13.14, vmp: 44.91, voc: 54.76, priceWp: 2965, verified: false },
+    { brand: "Jinko Solar", name: "Jinko Solar 595W 156-cell (JKM595N-78HL4-BDV)", power: 595, imp: 13.20, vmp: 45.08, voc: 54.90, priceWp: 2970, verified: false },
+    { brand: "Jinko Solar", name: "Jinko Solar 600W 132-cell (JKM600N-66HL4M-BDV)", power: 600, imp: 14.94, vmp: 40.16, voc: 48.28, priceWp: 2970, isc: 15.84, bPmax: -0.29, bVoc: -0.25, bIsc: 0.045, fuse: 35, verified: true },
+    { brand: "Jinko Solar", name: "Jinko Solar 600W 156-cell (JKM600N-78HL4-BDV)", power: 600, imp: 13.26, vmp: 45.25, voc: 55.03, priceWp: 2975, verified: false },
+    { brand: "Jinko Solar", name: "Jinko Solar 605W 132-cell (JKM605N-66HL4M-BDV)", power: 605, imp: 15.01, vmp: 40.31, voc: 48.48, priceWp: 2980, isc: 15.9, bPmax: -0.29, bVoc: -0.25, bIsc: 0.045, fuse: 35, verified: true },
+    { brand: "Jinko Solar", name: "Jinko Solar 605W 156-cell (JKM605N-78HL4-BDV)", power: 605, imp: 13.32, vmp: 45.42, voc: 55.17, priceWp: 2985, verified: false },
+    { brand: "Jinko Solar", name: "Jinko Solar 610W 132-cell (JKM610N-66HL4M-BDV)", power: 610, imp: 15.08, vmp: 40.46, voc: 48.68, priceWp: 2990, isc: 15.96, bPmax: -0.29, bVoc: -0.25, bIsc: 0.045, fuse: 35, verified: true },
+    { brand: "Jinko Solar", name: "Jinko Solar 610W 156-cell (JKM610N-78HL4-BDV)", power: 610, imp: 13.38, vmp: 45.60, voc: 55.31, priceWp: 2995, verified: false },
+    { brand: "Jinko Solar", name: "Jinko Solar 615W (JKM615N-66HL4M-BDV)", power: 615, imp: 15.15, vmp: 40.60, voc: 48.88, priceWp: 3000, isc: 16.02, bPmax: -0.29, bVoc: -0.25, bIsc: 0.045, fuse: 35, verified: true },
+    { brand: "Jinko Solar", name: "Jinko Solar 620W (JKM620N-66HL4M-BDV)", power: 620, imp: 15.22, vmp: 40.74, voc: 49.08, priceWp: 3010, isc: 16.08, bPmax: -0.29, bVoc: -0.25, bIsc: 0.045, fuse: 35, verified: true },
+    { brand: "Jinko Solar", name: "Jinko Solar 625W (JKM625N-66HL4M-BDV)", power: 625, imp: 15.29, vmp: 40.88, voc: 49.28, priceWp: 3020, isc: 16.14, bPmax: -0.29, bVoc: -0.25, bIsc: 0.045, fuse: 35, verified: true },
+    { brand: "Jinko Solar", name: "Jinko Solar 630W (JKM630N-66HL4M-BDV)", power: 630, imp: 15.36, vmp: 41.02, voc: 49.48, priceWp: 3060, verified: false },
+    { brand: "Jinko Solar", name: "Jinko Solar 635W (JKM635N-66HL4M-BDV)", power: 635, imp: 15.42, vmp: 41.18, voc: 49.68, priceWp: 3090, verified: false },
 
     // === HÃNG ASTRONERGY 2 MẶT KÍNH (6 MÃ: 570W - 595W) ===
-    { brand: "Astronergy", name: "Astronergy 570W (CHSM72N(DG)/F-BH-570)", power: 570, imp: 13.33, vmp: 42.77, voc: 50.90, priceWp: 2820 },
-    { brand: "Astronergy", name: "Astronergy 575W (CHSM72N(DG)/F-BH-575)", power: 575, imp: 13.39, vmp: 42.94, voc: 51.10, priceWp: 2830 },
-    { brand: "Astronergy", name: "Astronergy 580W (CHSM72N(DG)/F-BH-580)", power: 580, imp: 13.45, vmp: 43.11, voc: 51.30, priceWp: 2840 },
-    { brand: "Astronergy", name: "Astronergy 585W (CHSM72N(DG)/F-BH-585)", power: 585, imp: 13.52, vmp: 43.27, voc: 51.50, priceWp: 2850 },
-    { brand: "Astronergy", name: "Astronergy 590W (CHSM72N(DG)/F-BH-590)", power: 590, imp: 13.58, vmp: 43.45, voc: 51.70, priceWp: 2860 },
-    { brand: "Astronergy", name: "Astronergy 595W (CHSM72N/F-BH-595)", power: 595, imp: 13.46, vmp: 44.21, voc: 52.81, priceWp: 2880 },
+    { brand: "Astronergy", name: "Astronergy 570W (CHSM72N(DG)/F-BH-570)", power: 570, imp: 13.33, vmp: 42.77, voc: 50.90, priceWp: 2820, isc: 14.1, bPmax: -0.29, bVoc: -0.25, bIsc: 0.043, fuse: 30, verified: true },
+    { brand: "Astronergy", name: "Astronergy 575W (CHSM72N(DG)/F-BH-575)", power: 575, imp: 13.39, vmp: 42.94, voc: 51.10, priceWp: 2830, isc: 14.19, bPmax: -0.29, bVoc: -0.25, bIsc: 0.043, fuse: 30, verified: true },
+    { brand: "Astronergy", name: "Astronergy 580W (CHSM72N(DG)/F-BH-580)", power: 580, imp: 13.45, vmp: 43.11, voc: 51.30, priceWp: 2840, isc: 14.28, bPmax: -0.29, bVoc: -0.25, bIsc: 0.043, fuse: 30, verified: true },
+    { brand: "Astronergy", name: "Astronergy 585W (CHSM72N(DG)/F-BH-585)", power: 585, imp: 13.52, vmp: 43.27, voc: 51.50, priceWp: 2850, isc: 14.36, bPmax: -0.29, bVoc: -0.25, bIsc: 0.043, fuse: 30, verified: true },
+    { brand: "Astronergy", name: "Astronergy 590W (CHSM72N(DG)/F-BH-590)", power: 590, imp: 13.58, vmp: 43.45, voc: 51.70, priceWp: 2860, isc: 14.45, bPmax: -0.29, bVoc: -0.25, bIsc: 0.043, fuse: 30, verified: true },
+    { brand: "Astronergy", name: "Astronergy 595W (CHSM72N(DG)/F-BH-595)", power: 595, imp: 13.64, vmp: 43.61, voc: 51.90, priceWp: 2880, isc: 14.53, bPmax: -0.29, bVoc: -0.25, bIsc: 0.043, fuse: 30, verified: true },
 
     // === HÃNG TRINA SOLAR & TCL SOLAR 2 MẶT KÍNH (625W) ===
-    { brand: "Trina Solar", name: "Trina Solar 625W (TSM-NEG19RC.20)", power: 625, imp: 15.06, vmp: 41.50, voc: 49.80, priceWp: 3020 },
-    { brand: "TCL Solar", name: "TCL Solar 625W (TCL-625-132-210R)", power: 625, imp: 15.26, vmp: 40.98, voc: 49.30, priceWp: 2980 }
+    { brand: "Trina Solar", name: "Trina Solar 625W (TSM-NEG19RC.20)", power: 625, imp: 15.06, vmp: 41.50, voc: 49.80, priceWp: 3020, verified: false },
+    { brand: "TCL Solar", name: "TCL Solar 625W (TCL-625-132-210R)", power: 625, imp: 15.26, vmp: 40.98, voc: 49.30, priceWp: 2980, verified: false }
 ];
 
 const SOLAR_INVERTERS_DB = [
