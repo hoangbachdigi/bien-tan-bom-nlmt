@@ -759,10 +759,6 @@ function openCalcToolModal(toolId) {
                         <div class="form-group"><label>Áp làm việc Vmp (V):</label><input type="number" id="panVmpInput" step="0.01" value="43.88"></div>
                         <div class="form-group"><label>Áp hở mạch Voc (V):</label><input type="number" id="panVocInput" step="0.01" value="52.50"></div>
                     </div>
-                    <div class="form-group" style="margin-top:4px; margin-bottom:0;">
-                        <label>Chiều dài dây Cab Solar DC 1 chiều (m):</label>
-                        <input type="number" id="spDcLen" value="25">
-                    </div>
                 </div>
             </div>
             <button class="btn btn-primary" style="font-size:15px;" onclick="checkLimitAndRun(execRealCombatSolarCalc)">TÍNH TOÁN CẤU HÌNH CHUỖI PIN</button>
@@ -1124,9 +1120,27 @@ function renderCombatResultBlocks(pMax, vmp, voc, imp, vdcMax, idcMax, invKw, ba
     let warnLines = [
         `<b>Bảo vệ quá áp sáng sớm trời lạnh (10°C):</b> Tuyệt đối không đấu đến <b>${forbiddenPanels} tấm/chuỗi</b> vì điện áp hở mạch lúc sáng sớm trời lạnh có thể vọt lên <b>${forbiddenVocCold}V</b>, vượt ngưỡng chịu đựng <b>${vdcMax}V</b> của biến tần.`
     ];
-    if (parseFloat(idealTotalImp) > 25) {
-        warnLines.push(`<b>Cảnh báo dòng điện cao (${idealTotalImp}A):</b> Tổng dòng DC vượt 25A, bắt buộc dùng dây cáp DC trục chính tiết diện từ <b>6mm² - 10mm²</b> và CB DC tối thiểu <b>40A</b>.`);
-    }
+    const mpptMinV = parseFloat(document.getElementById('invMpptMinInput')?.value) || 0;
+    const mpptMaxV = parseFloat(document.getElementById('invMpptMaxInput')?.value) || 0;
+    const planNames = ['Phương án tối ưu', 'Phương án lý tưởng'];
+    currentSolarPlans.forEach((pl, i) => {
+        const vmpTotal = pl.perStr * vmp;
+        const totalI = pl.strings * imp;
+        if (mpptMaxV > 0 && vmpTotal > mpptMaxV) {
+            warnLines.push(`<b style="color:#b91c1c;">${planNames[i]} vượt dải MPPT:</b> Vmp ${vmpTotal.toFixed(1)}V cao hơn MPPT Max <b>${mpptMaxV}V</b> của biến tần. Nên giảm số tấm/chuỗi hoặc chọn tấm pin có Vmp thấp hơn.`);
+        }
+        if (mpptMinV > 0 && vmpTotal < mpptMinV) {
+            warnLines.push(`<b style="color:#b91c1c;">${planNames[i]} thấp hơn dải MPPT:</b> Vmp ${vmpTotal.toFixed(1)}V thấp hơn MPPT Min <b>${mpptMinV}V</b>. Cần tăng số tấm/chuỗi.`);
+        }
+        if (idcMax > 0 && totalI > idcMax) {
+            warnLines.push(`<b style="color:#b91c1c;">${planNames[i]} vượt dòng DC Max:</b> Tổng dòng ${totalI.toFixed(1)}A (${pl.strings} chuỗi × ${imp}A) lớn hơn dòng DC Max <b>${idcMax}A</b> của biến tần. Nên giảm số chuỗi hoặc chọn biến tần có dòng DC cao hơn.`);
+        }
+    });
+    const designI = parseFloat(idealTotalImp) * 1.25;
+    const cableMm2 = designI <= 30 ? 4 : (designI <= 40 ? 6 : (designI <= 60 ? 10 : 16));
+    const cbList = [16, 20, 25, 32, 40, 50, 63, 80, 100, 125];
+    const cbDc = cbList.find(v => v >= designI) || Math.ceil(designI);
+    warnLines.push(`<b>Dây và CB DC (phương án lý tưởng):</b> tổng dòng <b>${idealTotalImp}A</b> (tính dự phòng ×1.25 = ${designI.toFixed(1)}A) ➔ dây DC trục chính tối thiểu <b>${cableMm2}mm²</b>, CB DC từ <b>${cbDc}A</b> trở lên (loại chuyên dùng DC, đủ áp ${vdcMax}V). Mỗi chuỗi dùng dây solar 4mm² là thông dụng. Dây càng dài càng sụt áp, dùng công cụ "Tính sụt áp đường dây" để kiểm tra theo chiều dài thực tế.`);
 
     const idealText = idealPlan.strings === 1
         ? `Đấu nối tiếp <b>1 chuỗi duy nhất</b> gồm <b>${idealPlan.perStr} tấm</b>`
@@ -1199,7 +1213,7 @@ function copySolarConfigForZalo() {
 function setQuoteDataFromCombat(strings, perStr) {
     const pMax = parseFloat(document.getElementById('panPmaxInput').value) || 625;
     const invKw = parseFloat(document.getElementById('invKwInput').value) || 15;
-    const dcLen = parseFloat(document.getElementById('spDcLen')?.value) || 25;
+    const dcLen = 25; // mặc định 25m/dây, chỉnh số lượng trực tiếp trong bảng báo giá
     const invVal = document.getElementById('spInvIdx')?.value;
     const invObj = invVal !== 'custom' ? SOLAR_INVERTERS_DB[parseInt(invVal)] : { name: `Biến tần bơm ${invKw}kW`, price: invKw * 950000 };
     const panVal = document.getElementById('spPanelIdx')?.value;
