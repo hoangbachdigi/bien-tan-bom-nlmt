@@ -759,6 +759,13 @@ function openCalcToolModal(toolId) {
                         <div class="form-group"><label>Áp làm việc Vmp (V):</label><input type="number" id="panVmpInput" step="0.01" value="43.88"></div>
                         <div class="form-group"><label>Áp hở mạch Voc (V):</label><input type="number" id="panVocInput" step="0.01" value="52.50"></div>
                     </div>
+                    <div class="solar-mini-grid">
+                        <div class="form-group"><label>Dòng ngắn mạch Isc (A):</label><input type="number" id="panIscInput" step="0.01" placeholder="Trống = ước tính"></div>
+                        <div class="form-group"><label>Hệ số nhiệt Voc (%/°C):</label><input type="number" id="panBVocInput" step="0.01" value="-0.25"></div>
+                        <div class="form-group"><label>Hệ số nhiệt Pmax (%/°C):</label><input type="number" id="panBPmaxInput" step="0.01" value="-0.29"></div>
+                        <div class="form-group"><label>Cầu chì chuỗi tối đa (A):</label><input type="number" id="panFuseInput" step="1" value="30"></div>
+                    </div>
+                    <div id="panDataNote" style="font-size:12px; margin-top:2px;"></div>
                 </div>
             </div>
             <button class="btn btn-primary" style="font-size:15px;" onclick="checkLimitAndRun(execRealCombatSolarCalc)">TÍNH TOÁN CẤU HÌNH CHUỖI PIN</button>
@@ -997,6 +1004,17 @@ function fillPanelSpecs() {
     document.getElementById('panImpInput').value = pan.imp;
     document.getElementById('panVmpInput').value = pan.vmp;
     document.getElementById('panVocInput').value = pan.voc;
+    const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = (v === undefined || v === null) ? '' : v; };
+    setV('panIscInput', pan.isc);
+    if (pan.bVoc !== undefined) setV('panBVocInput', pan.bVoc);
+    if (pan.bPmax !== undefined) setV('panBPmaxInput', pan.bPmax);
+    if (pan.fuse !== undefined) setV('panFuseInput', pan.fuse);
+    const noteEl = document.getElementById('panDataNote');
+    if (noteEl) {
+        noteEl.innerHTML = pan.verified
+            ? '<span style="color:#15803d;">✅ Thông số đã đối chiếu datasheet của hãng.</span>'
+            : '<span style="color:#b45309;">⚠️ Mã này CHƯA đối chiếu datasheet: Isc được ước tính, hệ số nhiệt dùng giá trị mặc định. Hãy kiểm tra lại theo datasheet trước khi chốt.</span>';
+    }
 }
 function execRealCombatSolarCalc() {
     const invVal = document.getElementById('spInvIdx')?.value;
@@ -1022,10 +1040,26 @@ function execRealCombatSolarCalc() {
         return alert(`⚠️ Công suất máy bơm (${pumpKW}kW) đang lớn hơn công suất biến tần (${invKw}kW)! Vui lòng nhập công suất biến tần tối thiểu ${Math.ceil(pumpKW * 1.3)}kW trước khi tính.`);
     }
 
-    const vocColdFactor = 1.05;
+    // Hệ số nhiệt theo datasheet từng loại pin (Vmp dùng hệ số Pmax/Voc làm ước tính vì datasheet không ghi riêng)
+    const DESIGN_T_MIN = 5;   // °C - sáng sớm lạnh nhất dùng để kiểm tra quá áp (với pin N-type -0.25%/°C cho hệ số 1.05)
+    const DESIGN_T_HOT = 65;  // °C - nhiệt độ tế bào pin buổi trưa nóng
+    const bVoc = parseFloat(document.getElementById('panBVocInput')?.value);
+    const bPmax = parseFloat(document.getElementById('panBPmaxInput')?.value);
+    const iscIn = parseFloat(document.getElementById('panIscInput')?.value);
+    const fuseIn = parseFloat(document.getElementById('panFuseInput')?.value);
+    const bVocUse = isNaN(bVoc) ? -0.25 : bVoc;
+    const bPmaxUse = isNaN(bPmax) ? -0.29 : bPmax;
+    const vocColdFactor = 1 + (bVocUse / 100) * (DESIGN_T_MIN - 25);
+    const vmpColdFactor = vocColdFactor;
+    const vmpHotFactor = 1 + (bPmaxUse / 100) * (DESIGN_T_HOT - 25);
+    window.lastPanelThermal = {
+        vocColdFactor, vmpColdFactor, vmpHotFactor, tMin: DESIGN_T_MIN, tHot: DESIGN_T_HOT,
+        isc: (iscIn > 0) ? iscIn : imp * 1.07, iscEstimated: !(iscIn > 0),
+        fuse: (fuseIn > 0) ? fuseIn : 30
+    };
     const maxSafePerStr = Math.floor((vdcMax - 0.1) / (voc * vocColdFactor));
     const min3PhaseVolt = Math.max(mpptMin, 540);
-    const minVoltPerStr = Math.min(maxSafePerStr, Math.max(1, Math.ceil(min3PhaseVolt / vmp)));
+    const minVoltPerStr = Math.min(maxSafePerStr, Math.max(1, Math.ceil(min3PhaseVolt / (vmp * vmpHotFactor))));
     const midMpptVolt = (mpptMin + mpptMax) / 2;
     const midPerStr = Math.min(maxSafePerStr, Math.max(minVoltPerStr, Math.round(midMpptVolt / vmp)));
 
@@ -1070,7 +1104,9 @@ function applySingleStringSalesTip(maxPerStr, pMax) {
 }
 
 function renderCombatResultBlocks(pMax, vmp, voc, imp, vdcMax, idcMax, invKw, baseInv, recStrings, recPerStr, maxPerStr, vocColdFactor, pumpKW) {
+    const thermal = window.lastPanelThermal || { vocColdFactor, vmpColdFactor: vocColdFactor, vmpHotFactor: 0.884, tMin: 5, tHot: 65, isc: imp * 1.07, iscEstimated: true, fuse: 30 };
     const cardsHtml = currentSolarPlans.map((pl, idx) => {
+        const vmpHot = (pl.perStr * vmp * thermal.vmpHotFactor).toFixed(1);
         const voc25 = (pl.perStr * voc).toFixed(1);
         const vocCold = (pl.perStr * voc * vocColdFactor).toFixed(1);
         const vmpStr = (pl.perStr * vmp).toFixed(1);
@@ -1084,8 +1120,9 @@ function renderCombatResultBlocks(pMax, vmp, voc, imp, vdcMax, idcMax, invKw, ba
                 <div class="plan-title">${pl.label}</div>
                 <div class="plan-panels">${panelHeadText}</div>
                 <div class="plan-sub">
-                    Voc (25°C): <b>${voc25}V</b> | Sáng sớm trời lạnh (10°C): <b>${vocCold}V</b><br>
-                    Vmp: <b>${vmpStr}V</b> | Tổng công suất: <b>${kwpStr} kWp</b>
+                    Voc (25°C): <b>${voc25}V</b> | Sáng sớm trời lạnh (${thermal.tMin}°C): <b>${vocCold}V</b><br>
+                    Vmp (25°C): <b>${vmpStr}V</b> | Buổi trưa nóng (${thermal.tHot}°C): <b>${vmpHot}V</b><br>
+                    Tổng công suất: <b>${kwpStr} kWp</b>
                 </div>
             </div>
         `;
@@ -1118,29 +1155,47 @@ function renderCombatResultBlocks(pMax, vmp, voc, imp, vdcMax, idcMax, invKw, ba
     const forbiddenPanels = maxPerStr + 1;
     const forbiddenVocCold = (forbiddenPanels * voc * vocColdFactor).toFixed(1);
     let warnLines = [
-        `<b>Bảo vệ quá áp sáng sớm trời lạnh (10°C):</b> Tuyệt đối không đấu đến <b>${forbiddenPanels} tấm/chuỗi</b> vì điện áp hở mạch lúc sáng sớm trời lạnh có thể vọt lên <b>${forbiddenVocCold}V</b>, vượt ngưỡng chịu đựng <b>${vdcMax}V</b> của biến tần.`
+        `<b>Bảo vệ quá áp sáng sớm trời lạnh (${thermal.tMin}°C):</b> Tuyệt đối không đấu đến <b>${forbiddenPanels} tấm/chuỗi</b> vì điện áp hở mạch lúc sáng sớm trời lạnh có thể vọt lên <b>${forbiddenVocCold}V</b>, vượt ngưỡng chịu đựng <b>${vdcMax}V</b> của biến tần.`
     ];
     const mpptMinV = parseFloat(document.getElementById('invMpptMinInput')?.value) || 0;
     const mpptMaxV = parseFloat(document.getElementById('invMpptMaxInput')?.value) || 0;
+    const minOperV = Math.max(mpptMinV, 540);
     const planNames = ['Phương án tối ưu', 'Phương án lý tưởng'];
     currentSolarPlans.forEach((pl, i) => {
-        const vmpTotal = pl.perStr * vmp;
+        const vmpHotTotal = pl.perStr * vmp * thermal.vmpHotFactor;
+        const vmpColdTotal = pl.perStr * vmp * thermal.vmpColdFactor;
         const totalI = pl.strings * imp;
-        if (mpptMaxV > 0 && vmpTotal > mpptMaxV) {
-            warnLines.push(`<b style="color:#b91c1c;">${planNames[i]} vượt dải MPPT:</b> Vmp ${vmpTotal.toFixed(1)}V cao hơn MPPT Max <b>${mpptMaxV}V</b> của biến tần. Nên giảm số tấm/chuỗi hoặc chọn tấm pin có Vmp thấp hơn.`);
+        if (mpptMaxV > 0 && vmpColdTotal > mpptMaxV) {
+            warnLines.push(`<b style="color:#b45309;">${planNames[i]} vượt dải MPPT lúc trời lạnh:</b> Vmp sáng sớm (${thermal.tMin}°C) khoảng ${vmpColdTotal.toFixed(1)}V cao hơn MPPT Max <b>${mpptMaxV}V</b>. Biến tần sẽ giảm công suất lúc sáng sớm (chưa hỏng nếu Voc lạnh vẫn dưới ${vdcMax}V). Có thể giảm số tấm/chuỗi nếu muốn tránh.`);
         }
-        if (mpptMinV > 0 && vmpTotal < mpptMinV) {
-            warnLines.push(`<b style="color:#b91c1c;">${planNames[i]} thấp hơn dải MPPT:</b> Vmp ${vmpTotal.toFixed(1)}V thấp hơn MPPT Min <b>${mpptMinV}V</b>. Cần tăng số tấm/chuỗi.`);
+        if (minOperV > 0 && vmpHotTotal < minOperV) {
+            warnLines.push(`<b style="color:#b91c1c;">${planNames[i]} thiếu áp lúc trời nóng:</b> Vmp buổi trưa (tế bào pin ${thermal.tHot}°C) chỉ còn khoảng <b>${vmpHotTotal.toFixed(1)}V</b>, thấp hơn mức tối thiểu <b>${minOperV}V</b> (MPPT Min / 540V cho bơm 3 pha). Bơm có thể yếu hoặc ngắt buổi trưa nắng gắt. Nên tăng số tấm/chuỗi nếu Voc lạnh còn cho phép.`);
         }
         if (idcMax > 0 && totalI > idcMax) {
             warnLines.push(`<b style="color:#b91c1c;">${planNames[i]} vượt dòng DC Max:</b> Tổng dòng ${totalI.toFixed(1)}A (${pl.strings} chuỗi × ${imp}A) lớn hơn dòng DC Max <b>${idcMax}A</b> của biến tần. Nên giảm số chuỗi hoặc chọn biến tần có dòng DC cao hơn.`);
         }
     });
-    const designI = parseFloat(idealTotalImp) * 1.25;
+
+    // Dây, CB DC và cầu chì chuỗi theo Isc (IEC 62548: dòng tính toán = 1.25 × Isc)
+    const iscUse = thermal.isc;
+    const designI = 1.25 * idealPlan.strings * iscUse;
     const cableMm2 = designI <= 30 ? 4 : (designI <= 40 ? 6 : (designI <= 60 ? 10 : 16));
     const cbList = [16, 20, 25, 32, 40, 50, 63, 80, 100, 125];
     const cbDc = cbList.find(v => v >= designI) || Math.ceil(designI);
-    warnLines.push(`<b>Dây và CB DC (phương án lý tưởng):</b> tổng dòng <b>${idealTotalImp}A</b> (tính dự phòng ×1.25 = ${designI.toFixed(1)}A) ➔ dây DC trục chính tối thiểu <b>${cableMm2}mm²</b>, CB DC từ <b>${cbDc}A</b> trở lên (loại chuyên dùng DC, đủ áp ${vdcMax}V). Mỗi chuỗi dùng dây solar 4mm² là thông dụng. Dây càng dài càng sụt áp, dùng công cụ "Tính sụt áp đường dây" để kiểm tra theo chiều dài thực tế.`);
+    const iscNote = thermal.iscEstimated ? ` <i>(Isc chưa có datasheet, đang ước tính = 1.07 × Imp = ${iscUse.toFixed(2)}A)</i>` : ` (Isc theo datasheet ${iscUse}A)`;
+    warnLines.push(`<b>Dây và CB DC (phương án lý tưởng):</b> ${idealPlan.strings} chuỗi × Isc${iscNote}, dòng tính toán ×1.25 = <b>${designI.toFixed(1)}A</b> ➔ dây DC trục chính tối thiểu <b>${cableMm2}mm²</b>, CB DC từ <b>${cbDc}A</b> trở lên (loại chuyên dùng DC, đủ áp ${vdcMax}V). Mỗi chuỗi dùng dây solar 4mm² là thông dụng. Dây càng dài càng sụt áp, dùng công cụ "Tính sụt áp đường dây" để kiểm tra theo chiều dài thực tế.`);
+    const reverseI = (idealPlan.strings - 1) * iscUse;
+    const stdFuses = [10, 15, 20, 25, 30, 32, 35, 40];
+    const fuseMaxPanel = thermal.fuse;
+    const fuseMinNeed = 1.5 * iscUse;
+    const fuseMaxAllow = Math.min(2.4 * iscUse, fuseMaxPanel);
+    const fusePick = stdFuses.find(v => v >= fuseMinNeed && v <= fuseMaxAllow);
+    if (reverseI > fuseMaxPanel) {
+        warnLines.push(`<b style="color:#b91c1c;">Bắt buộc có cầu chì từng chuỗi:</b> khi 1 chuỗi bị chạm chập, dòng ngược từ các chuỗi còn lại khoảng ${reverseI.toFixed(1)}A lớn hơn cầu chì chuỗi tối đa của tấm pin (<b>${fuseMaxPanel}A</b>). ${fusePick ? `Chọn cầu chì DC khoảng <b>${fusePick}A</b> cho mỗi cực của từng chuỗi.` : 'Cần kiểm tra lại cỡ cầu chì theo datasheet.'}`);
+    } else if (idealPlan.strings >= 3) {
+        warnLines.push(`<b>Cầu chì chuỗi:</b> từ 3 chuỗi song song trở lên nên lắp cầu chì DC từng chuỗi${fusePick ? ` (khoảng <b>${fusePick}A</b>, nằm trong khoảng 1.5–2.4 × Isc và không vượt ${fuseMaxPanel}A của tấm pin)` : ''}.`);
+    }
+    warnLines.push(`<i>Lưu ý tính toán: datasheet không ghi hệ số nhiệt của Vmp nên Vmp lúc nóng dùng hệ số Pmax (${(parseFloat(document.getElementById('panBPmaxInput')?.value) || -0.29)}%/°C), Vmp lúc lạnh dùng hệ số Voc, đây là ước tính gần đúng. Nhiệt độ thiết kế: lạnh ${thermal.tMin}°C, nóng ${thermal.tHot}°C.</i>`);
 
     const idealText = idealPlan.strings === 1
         ? `Đấu nối tiếp <b>1 chuỗi duy nhất</b> gồm <b>${idealPlan.perStr} tấm</b>`
