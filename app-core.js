@@ -11,15 +11,69 @@ let currentUser = JSON.parse(sessionStorage.getItem('current_user')) || null;
 let currentSortBy = 'day';
 let lastSolarQuoteData = null;
 let currentSolarPlans = [];
+function escapeHtml(v) {
+    return String(v == null ? '' : v).replace(/[&<>"'`]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[ch]));
+}
+function normBrand(b) {
+    return String(b || '').toLowerCase().replace(/\s+/g, '');
+}
+const NO_IMG_PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="100%" height="100%" fill="#e2e8f0"/><text x="50%" y="50%" fill="#64748b" font-size="18" text-anchor="middle" font-family="Arial">Chưa có ảnh</text></svg>');
 let srvState = { step: 1, year: new Date().getFullYear(), month: new Date().getMonth(), date: "", time: "", form: {} };
 document.addEventListener("DOMContentLoaded", async () => {
     renderVietnamDate();
+    loadWeatherBMT();
+    setInterval(loadWeatherBMT, 15 * 60 * 1000);
     applyBannerFromConfig();
     updateTopUserBar();
     await loadSubPage('page-san-pham.html', document.querySelector('.nav-item.active'));
     checkSharedProductUrl();
     syncDataFromGoogleSheet();
 });
+
+// Thời tiết Buôn Ma Thuột (Open-Meteo, miễn phí, không cần API key)
+function weatherCodeToIcon(code, isDay) {
+    if (code === 0) return isDay ? '☀️' : '🌙';
+    if (code === 1 || code === 2) return isDay ? '🌤️' : '☁️';
+    if (code === 3) return '☁️';
+    if (code === 45 || code === 48) return '🌫️';
+    if (code >= 51 && code <= 57) return '🌦️';
+    if (code >= 61 && code <= 67) return '🌧️';
+    if (code >= 80 && code <= 82) return '🌦️';
+    if (code >= 95) return '⛈️';
+    return '🌤️';
+}
+function weatherCodeToText(code) {
+    if (code === 0) return 'Trời quang';
+    if (code <= 2) return 'Ít mây';
+    if (code === 3) return 'Nhiều mây';
+    if (code === 45 || code === 48) return 'Sương mù';
+    if (code >= 51 && code <= 57) return 'Mưa phùn';
+    if (code >= 61 && code <= 67) return 'Mưa';
+    if (code >= 80 && code <= 82) return 'Mưa rào';
+    if (code >= 95) return 'Có dông';
+    return 'Có mây';
+}
+async function loadWeatherBMT() {
+    const tempEl = document.getElementById('weatherTemp');
+    const iconEl = document.getElementById('weatherIcon');
+    const badge = document.getElementById('weatherBadge');
+    if (!tempEl) return;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
+    try {
+        const url = 'https://api.open-meteo.com/v1/forecast?latitude=12.6667&longitude=108.0383&current=temperature_2m,weather_code,is_day&timezone=Asia%2FBangkok';
+        const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+        clearTimeout(timeoutId);
+        const data = await res.json();
+        const cur = data.current;
+        if (!cur || typeof cur.temperature_2m !== 'number') throw new Error('no data');
+        tempEl.innerText = Math.round(cur.temperature_2m) + '°C';
+        if (iconEl) iconEl.innerText = weatherCodeToIcon(cur.weather_code, cur.is_day === 1);
+        if (badge) badge.title = 'Buôn Ma Thuột: ' + weatherCodeToText(cur.weather_code);
+    } catch (e) {
+        clearTimeout(timeoutId);
+    }
+}
 
 function renderVietnamDate() {
     const el = document.getElementById('vnDateDisplay');
@@ -117,7 +171,7 @@ function updateTopUserBar() {
     const isMob = window.innerWidth <= 768;
     if (currentUser) {
         if (currentUser.role === 'admin') {
-            statusText.innerHTML = isMob ? ` <b style="color:var(--primary)">${currentUser.username}</b>` : `Admin: <b style="color:var(--primary)">${currentUser.username}</b>`;
+            statusText.innerHTML = isMob ? ` <b style="color:var(--primary)">${escapeHtml(currentUser.username)}</b>` : `Admin: <b style="color:var(--primary)">${escapeHtml(currentUser.username)}</b>`;
             btnLabel.innerText = "Quản trị";
         } else {
             let st = '<span style="color:#fbbf24">Chờ duyệt</span>';
@@ -134,7 +188,7 @@ function updateTopUserBar() {
                     st = '<span style="color:#f87171">Hết hạn</span>';
                 }
             }
-            statusText.innerHTML = isMob ? `👤 <b>${currentUser.username}</b> (${st})` : `👤 Zalo: <b>${currentUser.username}</b> (${st})`;
+            statusText.innerHTML = isMob ? `👤 <b>${escapeHtml(currentUser.username)}</b> (${st})` : `👤 Zalo: <b>${escapeHtml(currentUser.username)}</b> (${st})`;
             btnLabel.innerText = "Tài khoản";
         }
     } else {
@@ -144,7 +198,7 @@ function updateTopUserBar() {
     }
     const aiGreetEl = document.getElementById('solarAiGreeting');
     if (aiGreetEl) {
-        const displayName = currentUser ? `<b>${currentUser.username}</b>` : "bạn";
+        const displayName = currentUser ? `<b>${escapeHtml(currentUser.username)}</b>` : "bạn";
         aiGreetEl.innerHTML = `Chào ${displayName}, chúc bạn một ngày tràn đầy năng lượng. Bạn cần tôi hỗ trợ gì không?`;
     }
 }
@@ -236,7 +290,7 @@ function openUserModal() {
 
         openGlobalModal(`
             <h3 style="margin-top:0; color:var(--primary);">Thông Tin Tài Khoản</h3>
-            <p style="margin:6px 0;">- Tên Zalo: <b>${currentUser.username}</b></p>
+            <p style="margin:6px 0;">- Tên Zalo: <b>${escapeHtml(currentUser.username)}</b></p>
             <p style="margin:6px 0 12px;">- Thời hạn sử dụng: ${daysLeftText}</p>
             ${renewBlock}
             <button class="btn btn-danger" style="width:100%;" onclick="processLogout()">Đăng Xuất</button>
@@ -268,6 +322,7 @@ async function processRegister() {
     const name = document.getElementById('modalZaloInput').value.trim();
     if (!name) return alert("Vui lòng nhập tên Zalo!");
     if (name === 'nguyenhoangbach') return alert("Tên này thuộc quyền quản trị!");
+    if (/[<>"'`\\&]/.test(name) || name.length > 60) return alert("Tên Zalo không được chứa các ký tự < > \" ' ` \\ & và tối đa 60 ký tự!");
     alert("Đang gửi yêu cầu đăng ký...");
     await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'register', username: name }) });
     alert("Đăng ký thành công! Vui lòng liên hệ Zalo Quang Nguyen để được duyệt.");
@@ -357,7 +412,7 @@ function renderStatsTableOnly() {
 
         return `
         <tr>
-            <td><b>#${idx + 1} ${u.username}</b> ${timeBadge}${orderListHtml}</td>
+            <td><b>#${idx + 1} ${escapeHtml(u.username)}</b> ${timeBadge}${orderListHtml}</td>
             <td style="text-align:center; font-weight:bold; color:var(--primary);">${u.day}</td>
             <td style="text-align:center; font-weight:bold;">${u.week}</td>
             <td style="text-align:center; font-weight:bold;">${u.month}</td>
@@ -436,7 +491,7 @@ function getCombinedProducts() {
         const imgList = (c.media || "").split(/\||,/).map(s => s.trim()).filter(Boolean);
         return {
             title: c.title,
-            imgs: imgList.length > 0 ? imgList : ["https://unsplash.com"],
+            imgs: imgList.length > 0 ? imgList : [NO_IMG_PLACEHOLDER],
             specs: c.content
         };
     });
@@ -527,7 +582,7 @@ function getCombinedErrors() {
     const realErrors = appData.configs.filter(c => c.code === 'MA_LOI').map(c => {
         const bParts = c.title.split('|');
         const cParts = c.content.split('|');
-        return { brand: (bParts || "PowerS").trim(), code: (bParts || "").trim(), desc: (cParts || "").trim(), fix: (cParts || "").trim() };
+        return { brand: (bParts[0] || "PowerS").trim(), code: (bParts[1] || "").trim(), desc: (cParts[0] || "").trim(), fix: (cParts[1] || "").trim() };
     });
     return [...realErrors, ...MOCK_ERRORS];
 }
@@ -538,15 +593,15 @@ function renderErrorsPage(page) {
     if (!tbody) return;
     const searchCode = (document.getElementById('errSearchInput')?.value || "").toLowerCase().trim();
     const filterBrand = document.getElementById('errBrandSelect')?.value || "ALL";
-    const filtered = getCombinedErrors().filter(err => (filterBrand === "ALL" || err.brand.toLowerCase() === filterBrand.toLowerCase()) && (!searchCode || err.code.toLowerCase().includes(searchCode) || err.desc.toLowerCase().includes(searchCode)));
+    const filtered = getCombinedErrors().filter(err => (filterBrand === "ALL" || normBrand(err.brand) === normBrand(filterBrand)) && (!searchCode || err.code.toLowerCase().includes(searchCode) || err.desc.toLowerCase().includes(searchCode)));
     const perPage = 20;
     const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
     const items = filtered.slice((page - 1) * perPage, page * perPage);
 
     tbody.innerHTML = items.length === 0 ? `<tr><td colspan="4" style="text-align:center; padding:20px;">Không tìm thấy mã lỗi phù hợp.</td></tr>` : items.map(e => {
-        const bLow = e.brand.toLowerCase();
-        let badgeCls = bLow === 'saj' ? 'badge-saj' : (bLow === 'green nova' ? 'badge-greennova' : (bLow === 'lumentree' ? 'badge-lumentree' : 'badge-powers'));
-        return `<tr><td><span class="badge ${badgeCls}">${e.brand}</span></td><td><b style="color:var(--danger);">${e.code}</b></td><td>${e.desc}</td><td>${e.fix}</td></tr>`;
+        const bLow = normBrand(e.brand);
+        let badgeCls = bLow === 'saj' ? 'badge-saj' : (bLow === 'greennova' ? 'badge-greennova' : (bLow === 'lumentree' ? 'badge-lumentree' : (bLow === 'voltique' ? 'badge-voltique' : 'badge-powers')));
+        return `<tr><td><span class="badge ${badgeCls}">${escapeHtml(e.brand)}</span></td><td><b style="color:var(--danger);">${escapeHtml(e.code)}</b></td><td>${escapeHtml(e.desc)}</td><td>${escapeHtml(e.fix)}</td></tr>`;
     }).join('');
     pag.innerHTML = Array.from({ length: totalPages }, (_, i) => `<button class="page-btn ${i + 1 === page ? 'active' : ''}" onclick="renderErrorsPage(${i + 1})">${i + 1}</button>`).join('');
 }
@@ -1720,7 +1775,7 @@ function renderSrvStep2() {
         </div>
         <div class="form-group" style="margin-bottom:8px;">
             <label style="font-size:12px;">Tên khách hàng (Tài khoản đăng nhập):</label>
-            <input type="text" id="srvCustName" value="${currentUser.username}" readonly style="background:#f1f5f9; font-weight:700; color:#0f172a; padding:7px;">
+            <input type="text" id="srvCustName" value="${escapeHtml(currentUser.username)}" readonly style="background:#f1f5f9; font-weight:700; color:#0f172a; padding:7px;">
         </div>
         <div class="grid-2" style="gap:8px;">
             <div class="form-group" style="margin-bottom:8px;">
@@ -1829,7 +1884,7 @@ function renderSrvStep3() {
     body.innerHTML = `
         <div style="font-weight:800; color:var(--primary); font-size:13.5px; margin-bottom:8px;">📋 Xác nhận thông tin đặt lịch Video Call:</div>
         <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px; font-size:12.5px; line-height:1.65; margin-bottom:12px;">
-            <div>• <b>Khách hàng:</b> ${f.username}</div>
+            <div>• <b>Khách hàng:</b> ${escapeHtml(f.username)}</div>
             <div>• <b>Thời gian hẹn:</b> <span style="color:#b91c1c; font-weight:700;">${srvState.time} — Ngày ${srvState.date}</span></div>
             <div>• <b>Lĩnh vực:</b> ${f.field} (${f.reqType})</div>
             <div>• <b>Tiền điện/tháng:</b> ${f.bill}</div>
@@ -1906,9 +1961,9 @@ function renderSrvStep4() {
     }
 
     const flowSteps = [
-        "Gửi yêu cầu",
-        "Xác nhận",
-        "Kỹ thuật viên hỗ trợ",
+        "Khách gửi yêu cầu",
+        "Tele sale gọi lại xác nhận",
+        "Kỹ thuật viên gọi lại hỗ trợ",
         "Kết thúc"
     ];
 
