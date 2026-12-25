@@ -1113,11 +1113,12 @@ function renderCombatResultBlocks(cfg, p) {
     const n1 = v => v.toFixed(1);
 
     const steps = [
-        ['B1. Thông số đầu vào', `Bơm ${pumpKW}kW ${PUMP_VOLTAGE_AC}V | Tấm pin ${pMax}W, Voc ${voc}V | Biến tần ${invKw}kW`],
-        ['B2. Công suất PV và số tấm', `${pumpKW} × ${PV_POWER_FACTOR} = ${cfg.pvKW.toFixed(2)}kW ➔ cần ${cfg.totalNeeded} tấm`],
-        ['B3. Dải điện áp hở mạch', `${PUMP_VOLTAGE_AC} × 1.414 ÷ ${VMP_VOC_RATIO} = ${n1(cfg.vMin)}V đến ${cfg.vMax}V`],
-        ['B4. Số tấm trong một chuỗi', `${n1(cfg.vMin)} ÷ ${voc} = ${cfg.minRaw.toFixed(2)} ➔ tối thiểu ${cfg.minPerStr} tấm, tối đa ${cfg.maxPerStr} tấm`],
-        ['B5. Số chuỗi', `${cfg.strings} chuỗi × ${cfg.perStr} tấm = ${cfg.total} tấm` + (cfg.useSingle ? ` (1 chuỗi tối đa đã đạt ${cfg.singleRatio.toFixed(2)} lần công suất bơm, từ ${SINGLE_STRING_MIN_RATIO} lần trở lên nên không lên 2 chuỗi)` : '')]
+        ['THÔNG TIN CƠ BẢN'],
+        ['- Thông số đầu vào', `Bơm ${pumpKW}kW ${PUMP_VOLTAGE_AC}V | Tấm pin ${pMax}W, Voc ${voc}V | Biến tần ${invKw}kW`],
+        ['- Công suất PV và số tấm', `${pumpKW} × ${PV_POWER_FACTOR} = ${cfg.pvKW.toFixed(2)}kW ➔ cần ${cfg.totalNeeded} tấm`],
+        ['- Dải điện áp hở mạch', `${PUMP_VOLTAGE_AC} × 1.414 ÷ ${VMP_VOC_RATIO} = ${n1(cfg.vMin)}V đến ${cfg.vMax}V`],
+        ['- Số tấm trong một chuỗi', `${n1(cfg.vMin)} ÷ ${voc} = ${cfg.minRaw.toFixed(2)} ➔ tối thiểu ${cfg.minPerStr} tấm, tối đa ${cfg.maxPerStr} tấm`],
+        ['- Số chuỗi', `${cfg.strings} chuỗi × ${cfg.perStr} tấm = ${cfg.total} tấm` + (cfg.useSingle ? ` (1 chuỗi tối đa đã đạt ${cfg.singleRatio.toFixed(2)} lần công suất bơm, từ ${SINGLE_STRING_MIN_RATIO} lần trở lên nên không lên 2 chuỗi)` : '')]
     ];
 
     const warnLines = [];
