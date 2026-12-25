@@ -1020,6 +1020,7 @@ const PUMP_VOLTAGE_AC = 380; // bơm 3 pha
 const PV_POWER_FACTOR = 1.3; // công suất PV = 1.3 x công suất bơm
 const VMP_VOC_RATIO = 0.81;
 const STRING_VOC_MAX = 850;  // VDC
+const SINGLE_STRING_MIN_RATIO = 1.2; // 1 chuỗi đạt từ 1.2 lần công suất bơm thì không lên 2 chuỗi
 
 // Tính theo 5 bước của tài liệu
 function calcStringConfig(pumpKW, pMax, voc) {
@@ -1032,9 +1033,15 @@ function calcStringConfig(pumpKW, pMax, voc) {
     const minPerStr = (minRaw - Math.floor(minRaw) <= 0.3 + 1e-9) ? Math.floor(minRaw) : Math.ceil(minRaw);
     const maxPerStr = Math.floor(vMax / voc + 1e-9);
     if (maxPerStr < 1 || minPerStr > maxPerStr) return null;
-    const strings = Math.ceil(totalNeeded / maxPerStr);
-    const perStr = Math.max(minPerStr, Math.ceil(totalNeeded / strings));
-    return { pvKW, totalNeeded, vMin, vMax, minRaw, minPerStr, maxPerStr, strings, perStr, total: strings * perStr };
+    let strings = Math.ceil(totalNeeded / maxPerStr);
+    let perStr = Math.max(minPerStr, Math.ceil(totalNeeded / strings));
+    const singleRatio = (maxPerStr * pMax) / (pumpKW * 1000);
+    const useSingle = strings > 1 && singleRatio >= SINGLE_STRING_MIN_RATIO - 1e-9;
+    if (useSingle) {
+        strings = 1;
+        perStr = maxPerStr;
+    }
+    return { pvKW, totalNeeded, vMin, vMax, minRaw, minPerStr, maxPerStr, strings, perStr, total: strings * perStr, useSingle, singleRatio };
 }
 
 function execRealCombatSolarCalc() {
@@ -1110,7 +1117,7 @@ function renderCombatResultBlocks(cfg, p) {
         ['B2. Công suất PV và số tấm', `${pumpKW} × ${PV_POWER_FACTOR} = ${cfg.pvKW.toFixed(2)}kW ➔ cần ${cfg.totalNeeded} tấm`],
         ['B3. Dải điện áp hở mạch', `${PUMP_VOLTAGE_AC} × 1.414 ÷ ${VMP_VOC_RATIO} = ${n1(cfg.vMin)}V đến ${cfg.vMax}V`],
         ['B4. Số tấm trong một chuỗi', `${n1(cfg.vMin)} ÷ ${voc} = ${cfg.minRaw.toFixed(2)} ➔ tối thiểu ${cfg.minPerStr} tấm, tối đa ${cfg.maxPerStr} tấm`],
-        ['B5. Số chuỗi', `${cfg.strings} chuỗi × ${cfg.perStr} tấm = ${cfg.total} tấm`]
+        ['B5. Số chuỗi', `${cfg.strings} chuỗi × ${cfg.perStr} tấm = ${cfg.total} tấm` + (cfg.useSingle ? ` (1 chuỗi tối đa đã đạt ${cfg.singleRatio.toFixed(2)} lần công suất bơm, từ ${SINGLE_STRING_MIN_RATIO} lần trở lên nên không lên 2 chuỗi)` : '')]
     ];
 
     const warnLines = [];
