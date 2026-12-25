@@ -1019,19 +1019,18 @@ function fillPanelSpecs() {
 const PUMP_VOLTAGE_AC = 380; // bơm 3 pha
 const PV_POWER_FACTOR = 1.3; // công suất PV = 1.3 x công suất bơm
 const VMP_VOC_RATIO = 0.81;
-const STRING_VOC_MAX = 850;  // VDC
 const SINGLE_STRING_MIN_RATIO = 1.2; // 1 chuỗi đạt từ 1.2 lần công suất bơm thì không lên 2 chuỗi
 
 // Tính theo 5 bước của tài liệu
-function calcStringConfig(pumpKW, pMax, voc) {
+function calcStringConfig(pumpKW, pMax, voc, vdcMax, vocColdFactor) {
     const pvKW = pumpKW * PV_POWER_FACTOR;
     const totalNeeded = Math.ceil((pvKW * 1000) / pMax - 1e-6);
     const vMin = PUMP_VOLTAGE_AC * 1.414 / VMP_VOC_RATIO;
-    const vMax = STRING_VOC_MAX;
+    const vMax = vdcMax; // Áp DC Max của biến tần
     const minRaw = vMin / voc;
     // Phần lẻ không quá 0.3 thì làm tròn xuống, còn lại làm tròn lên
     const minPerStr = (minRaw - Math.floor(minRaw) <= 0.3 + 1e-9) ? Math.floor(minRaw) : Math.ceil(minRaw);
-    const maxPerStr = Math.floor(vMax / voc + 1e-9);
+    const maxPerStr = Math.floor(vMax / (voc * vocColdFactor) + 1e-9) // dự phòng Voc tăng khi trời lạnh;
     if (maxPerStr < 1 || minPerStr > maxPerStr) return null;
     let strings = Math.ceil(totalNeeded / maxPerStr);
     let perStr = Math.max(minPerStr, Math.ceil(totalNeeded / strings));
@@ -1088,11 +1087,12 @@ function execRealCombatSolarCalc() {
     const phase = document.getElementById('invPhaseInput')?.value || "";
     if (phase && !phase.includes('380')) return alert("⚠️ Công cụ này chỉ tính cho bơm 3 pha 380V.");
 
-    const cfg = calcStringConfig(pumpKW, pMax, voc);
+    if (!(vdcMax > 0)) return alert("⚠️ Vui lòng nhập Áp DC Max của biến tần.");
+    const cfg = calcStringConfig(pumpKW, pMax, voc, vdcMax, window.lastPanelThermal.vocColdFactor);
     if (!cfg) {
         document.getElementById('toolModalResult').innerHTML = '';
         lastSolarQuoteData = null;
-        return alert("⚠️ Không có số tấm/chuỗi nào phù hợp với Voc của tấm pin này. Hãy kiểm tra lại Voc hoặc đổi tấm pin.");
+        return alert("⚠️ Không có số tấm/chuỗi nào phù hợp. Hãy kiểm tra lại Voc của tấm pin và Áp DC Max của biến tần.");
     }
     currentSolarPlans = [cfg];
 
@@ -1113,11 +1113,10 @@ function renderCombatResultBlocks(cfg, p) {
     const n1 = v => v.toFixed(1);
 
     const steps = [
-        ['THÔNG TIN CƠ BẢN',],
         ['- Thông số đầu vào', `Bơm ${pumpKW}kW ${PUMP_VOLTAGE_AC}V | Tấm pin ${pMax}W, Voc ${voc}V | Biến tần ${invKw}kW`],
         ['- Công suất PV và số tấm', `${pumpKW} × ${PV_POWER_FACTOR} = ${cfg.pvKW.toFixed(2)}kW ➔ cần ${cfg.totalNeeded} tấm`],
         ['- Dải điện áp hở mạch', `${PUMP_VOLTAGE_AC} × 1.414 ÷ ${VMP_VOC_RATIO} = ${n1(cfg.vMin)}V đến ${cfg.vMax}V`],
-        ['- Số tấm trong một chuỗi', `${n1(cfg.vMin)} ÷ ${voc} = ${cfg.minRaw.toFixed(2)} ➔ tối thiểu ${cfg.minPerStr} tấm, tối đa ${cfg.maxPerStr} tấm`],
+        ['- Số tấm trong một chuỗi', `${n1(cfg.vMin)} ÷ ${voc} = ${cfg.minRaw.toFixed(2)} ➔ tối thiểu ${cfg.minPerStr} tấm, tối đa ${cfg.maxPerStr} tấm (${cfg.vMax} ÷ Voc trời lạnh ${(voc * thermal.vocColdFactor).toFixed(2)}V)`],
         ['- Số chuỗi', `${cfg.strings} chuỗi × ${cfg.perStr} tấm = ${cfg.total} tấm` + (cfg.useSingle ? ` (1 chuỗi tối đa đã đạt ${cfg.singleRatio.toFixed(2)} lần công suất bơm, từ ${SINGLE_STRING_MIN_RATIO} lần trở lên nên không lên 2 chuỗi)` : '')]
     ];
 
@@ -1167,6 +1166,7 @@ function renderCombatResultBlocks(cfg, p) {
             </div>
         </div>
         <div style="margin-top:10px; padding:12px; background:#f0fdf4; border:1px solid #bbf7d0; border-left:4px solid #16a34a; border-radius:6px; font-size:13px; color:#14532d; line-height:1.7;">
+            <div><b>THÔNG TIN CƠ BẢN</b></div>
             ${steps.map(([t, v]) => `<div><b>${t}:</b> ${v}</div>`).join('')}
         </div>
         <div style="margin-top:10px; padding:12px; background:#fffbeb; border:1px solid #fde68a; border-left:4px solid #f59e0b; border-radius:6px; font-size:13px; color:#92400e; line-height:1.55;">
