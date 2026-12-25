@@ -784,12 +784,8 @@ function openCalcToolModal(toolId) {
                 <div class="solar-sec-title">1. Thông số Máy bơm hiện tại</div>
                 <div class="grid-2" style="gap:10px;">
                     <div class="form-group" style="margin-bottom:0;">
-                        <label>Loại máy bơm:</label>
-                        <select id="hlLoadType">
-                            <option value="1" selected>Bơm hỏa tiễn / Bơm chìm (Cần +1 cấp)</option>
-                            <option value="0">Bơm đặt cạn / Ly tâm nhẹ (Bằng cấp)</option>
-                            <option value="2">Bơm piston / Đẩy cao nặng (Cần +2 cấp)</option>
-                        </select>
+                        <label>Chiều dài cáp ra bơm (m):</label>
+                        <input type="number" id="hlCableLen" min="0" value="0">
                     </div>
                     <div class="form-group" style="margin-bottom:0;">
                         <label>Công suất máy bơm:</label>
@@ -825,6 +821,10 @@ function openCalcToolModal(toolId) {
                         <div class="form-group"><label>Áp hở mạch Voc (V):</label><input type="number" id="hlPanVoc" step="0.01" value="49.80"></div>
                     </div>
                     <div class="solar-mini-grid" style="margin-top:4px;">
+                        <div class="form-group"><label>Hệ số nhiệt Voc (%/°C):</label><input type="number" id="hlPanBVoc" step="0.01" value="-0.25"></div>
+                        <div class="form-group"><label>Hệ số nhiệt Pmax (%/°C):</label><input type="number" id="hlPanBPmax" step="0.01" value="-0.29"></div>
+                    </div>
+                    <div class="solar-mini-grid" style="margin-top:4px;">
                         <div class="form-group" style="margin-bottom:0;"><label>Số chuỗi song song:</label><input type="number" id="hlStrings" value="1" min="1"></div>
                         <div class="form-group" style="margin-bottom:0;"><label>Số tấm / 1 chuỗi:</label><input type="number" id="hlPerStr" value="14" min="1"></div>
                     </div>
@@ -833,6 +833,8 @@ function openCalcToolModal(toolId) {
             <button class="btn btn-primary" style="font-size:15px;" onclick="checkLimitAndRun(execSolarHealthCheck)">🔍 KHÁM SỨC KHỎE HỆ THỐNG</button>
             <div id="toolModalResult" style="margin-top:12px;"></div>
         `);
+        fillHealthInv();
+        fillHealthPan();
     } else if (toolId === 'acc') {
         renderToolInPage(`
             <h3 style="margin-top:0; color:var(--primary);">🔩 Tính Phụ Kiện Lắp Pin Áp Mái</h3>
@@ -1437,76 +1439,101 @@ function fillHealthPan() {
     document.getElementById('hlPanImp').value = pan.imp;
     document.getElementById('hlPanVmp').value = pan.vmp;
     document.getElementById('hlPanVoc').value = pan.voc;
+    document.getElementById('hlPanBVoc').value = pan.bVoc ?? -0.25;
+    document.getElementById('hlPanBPmax').value = pan.bPmax ?? -0.29;
 }
 
 function execSolarHealthCheck() {
-    const stepUp = parseInt(document.getElementById('hlLoadType').value || "1");
-    const rawPump = parseFloat(document.getElementById('hlPumpVal').value) || 0;
+    const num = id => parseFloat(document.getElementById(id)?.value);
+    const rawPump = num('hlPumpVal') || 0;
     const unit = document.getElementById('hlPumpUnit').value;
     const pumpKW = unit === 'HP' ? rawPump * 0.75 : rawPump;
+    const cableLen = Math.max(0, num('hlCableLen') || 0);
 
-    const invKw = parseFloat(document.getElementById('hlInvKw').value) || 0;
-    const vdcMax = parseFloat(document.getElementById('hlInvVdcMax').value) || 900;
-    const idcMax = parseFloat(document.getElementById('hlInvIdcMax').value) || 40;
-    const mpptMin = parseFloat(document.getElementById('hlInvMpptMin').value) || 486;
-    const mpptMax = parseFloat(document.getElementById('hlInvMpptMax')?.value) || 750;
-    const midMppt = (mpptMin + mpptMax) / 2;
+    const invKw = num('hlInvKw') || 0;
+    const vdcMax = num('hlInvVdcMax') || 0;
+    const idcMax = num('hlInvIdcMax') || 0;
+    const mpptMin = num('hlInvMpptMin') || 0;
+    const mpptMax = num('hlInvMpptMax') || 0;
 
-    const pMax = parseFloat(document.getElementById('hlPanPmax').value) || 0;
-    const imp = parseFloat(document.getElementById('hlPanImp').value) || 0;
-    const vmp = parseFloat(document.getElementById('hlPanVmp').value) || 0;
-    const voc = parseFloat(document.getElementById('hlPanVoc').value) || 0;
+    const pMax = num('hlPanPmax') || 0;
+    const imp = num('hlPanImp') || 0;
+    const vmp = num('hlPanVmp') || 0;
+    const voc = num('hlPanVoc') || 0;
+    const bVoc = isNaN(num('hlPanBVoc')) ? -0.25 : num('hlPanBVoc');
+    const bPmax = isNaN(num('hlPanBPmax')) ? -0.29 : num('hlPanBPmax');
     const strings = parseInt(document.getElementById('hlStrings').value) || 1;
     const perStr = parseInt(document.getElementById('hlPerStr').value) || 1;
-    if (pumpKW <= 0 || invKw <= 0 || pMax <= 0) return alert("Vui lòng nhập đầy đủ thông số hệ thống!");
+    if (pumpKW <= 0 || invKw <= 0 || pMax <= 0 || voc <= 0 || vmp <= 0 || vdcMax <= 0) return alert("Vui lòng nhập đầy đủ thông số hệ thống!");
 
+    // Cùng hệ số nhiệt và quy tắc với công cụ tính chuỗi pin
+    const vocColdFactor = 1 + (bVoc / 100) * (5 - 25);
+    const vmpHotFactor = 1 + (bPmax / 100) * (65 - 25);
     const totalPanels = strings * perStr;
     const totalKWp = (totalPanels * pMax) / 1000;
-    const vocCold = perStr * voc * 1.05;
+    const ratio = totalKWp / pumpKW;
+    const vocCold = perStr * voc * vocColdFactor;
     const vmpTotal = perStr * vmp;
+    const vmpHot = vmpTotal * vmpHotFactor;
+    const vmpCold = vmpTotal * vocColdFactor;
     const impTotal = strings * imp;
-    const reqInvKw = stepUp === 0 ? pumpKW : (stepUp === 1 ? pumpKW * 1.3 : pumpKW * 1.6);
-    const minReqKwp = pumpKW * 1.3;
-    const idealReqKwp = pumpKW * 1.55;
+    const minOperV = Math.max(mpptMin, 540);
+    const cfg = calcStringConfig(pumpKW, pMax, voc, vdcMax, vocColdFactor);
+
+    const levels = [...new Set(SOLAR_INVERTERS_DB.map(i => i.kw))].sort((x, y) => x - y);
+    const baseIdx = levels.findIndex(kw => kw >= pumpKW);
+    const needKW = baseIdx < 0 ? undefined : levels[baseIdx + 1 + Math.floor(cableLen / 100)];
 
     let score = 100;
     let issues = [];
     let upgrades = [];
+    let needNewString = false;
 
     if (vocCold > vdcMax) {
-        score -= 35;
-        const safeMax = Math.floor((vdcMax - 0.1) / (voc * 1.05));
-        issues.push(`🔴 <b>Nguy hiểm quá áp sáng sớm trời lạnh (10°C):</b> Voc đạt <b>${vocCold.toFixed(1)}V</b> vượt ngưỡng <b>${vdcMax}V</b> của biến tần.`);
-        upgrades.push(`Giảm ngay số tấm mỗi chuỗi từ ${perStr} tấm xuống tối đa <b>${safeMax} tấm/chuỗi</b> để tránh nổ tụ/báo lỗi quá áp.`);
+        score -= 35; needNewString = true;
+        issues.push(`🔴 <b>Nguy hiểm quá áp lúc trời lạnh (5°C):</b> Voc đạt <b>${vocCold.toFixed(1)}V</b>, vượt ngưỡng <b>${vdcMax}V</b> của biến tần.`);
     }
-    if (vmpTotal < midMppt - 15) {
+    if (vmpHot < minOperV || (cfg && perStr < cfg.minPerStr)) {
+        score -= 20; needNewString = true;
+        issues.push(`🟡 <b>Chuỗi pin thiếu áp:</b> Vmp lúc tấm pin nóng 65°C khoảng <b>${vmpHot.toFixed(1)}V</b> (mốc ${minOperV}V)${cfg ? `, số tấm tối thiểu mỗi chuỗi là ${cfg.minPerStr}` : ''}. Bơm có thể yếu hoặc ngắt giữa trưa.`);
+    }
+    if (mpptMax > 0 && vmpCold > mpptMax) {
+        score -= 10;
+        issues.push(`🟡 <b>Vượt dải MPPT lúc trời lạnh:</b> Vmp khoảng <b>${vmpCold.toFixed(1)}V</b>, cao hơn MPPT Max ${mpptMax}V.`);
+    }
+    if (idcMax > 0 && impTotal > idcMax) {
+        score -= 25; needNewString = true;
+        issues.push(`🔴 <b>Quá dòng DC đầu vào:</b> Tổng dòng <b>${impTotal.toFixed(1)}A</b> vượt mức <b>${idcMax}A</b> của biến tần.`);
+    }
+    if (needKW === undefined) {
+        issues.push(`🟡 <b>Công suất biến tần cần thiết vượt danh sách trong kho,</b> cần kỹ thuật kiểm tra riêng.`);
+        upgrades.push('Liên hệ kỹ thuật để chọn biến tần cho bơm này.');
+    } else if (invKw < needKW) {
         score -= 20;
-        const needPerStr = Math.round(midMppt / vmp);
-        issues.push(`🟡 <b>Áp làm việc thấp hơn vùng trung bình MPPT (${midMppt.toFixed(0)}V):</b> Vmp hiện tại <b>${vmpTotal.toFixed(1)}V</b> dễ bị tụt áp trưa nắng nóng khiến bơm chạy yếu.`);
-        upgrades.push(`Đấu nối tiếp thêm <b>${Math.max(1, needPerStr - perStr)} tấm/chuỗi</b> (nâng lên <b>${needPerStr} tấm/chuỗi</b>) để đưa áp vào vùng ngọt MPPT.`);
+        issues.push(`🟡 <b>Biến tần nhỏ so với bơm:</b> Bơm ${pumpKW.toFixed(1)}kW, cáp ${cableLen}m nên dùng biến tần từ <b>${needKW}kW</b>, hiện là ${invKw}kW.`);
+        upgrades.push(`Nâng cấp biến tần lên cấp <b>${needKW}kW</b>, sau đó kiểm tra lại giàn pin theo thông số biến tần mới.`);
     }
-    if (impTotal > idcMax) {
-        score -= 25;
-        issues.push(`🔴 <b>Quá dòng DC đầu vào:</b> Tổng dòng <b>${impTotal.toFixed(1)}A</b> vượt mức chịu đựng <b>${idcMax}A</b> của biến tần.`);
-        upgrades.push(`Tách bớt chuỗi song song hoặc nâng cấp biến tần dòng DC lớn hơn.`);
+    if (ratio < SINGLE_STRING_MIN_RATIO - 1e-9) {
+        score -= 20; needNewString = true;
+        issues.push(`🟡 <b>Thiếu công suất giàn pin:</b> Hiện có <b>${totalKWp.toFixed(2)} kWp</b> (${ratio.toFixed(2)} lần công suất bơm), cần từ ${SINGLE_STRING_MIN_RATIO} lần.`);
     }
-    if (invKw < reqInvKw - 0.5) {
-        score -= 20;
-        issues.push(`🟡 <b>Biến tần yếu so với tải bơm:</b> Bơm ${pumpKW.toFixed(1)}kW đang kéo biến tần ${invKw}kW dễ báo lỗi quá dòng (OC) khi khởi động.`);
-        upgrades.push(`Nâng cấp biến tần lên cấp <b>${Math.ceil(reqInvKw)}kW</b> (1–2 cấp trên tải bơm) để khởi động khỏe và bền máy.`);
-    }
-    if (totalKWp < minReqKwp) {
-        score -= 20;
-        const missMin = Math.ceil(((minReqKwp - totalKWp) * 1000) / pMax);
-        const missIdeal = Math.ceil(((idealReqKwp - totalKWp) * 1000) / pMax);
-        issues.push(`🟡 <b>Thiếu công suất giàn pin (Chưa đạt chuẩn ≥ 1.3x tải bơm):</b> Giàn pin hiện có <b>${totalKWp.toFixed(2)} kWp</b>, mức tối thiểu cần đạt <b>${minReqKwp.toFixed(2)} kWp</b>.`);
-        upgrades.push(`Lắp bổ sung tối thiểu <b>${missMin} tấm pin (${pMax}W)</b> (hoặc <b>${missIdeal} tấm</b> để đạt mức lý tưởng <b>${idealReqKwp.toFixed(2)} kWp</b>) giúp bơm chạy khỏe cả ngày.`);
+
+    if (needNewString) {
+        const newVmpHot = cfg ? cfg.perStr * vmp * vmpHotFactor : 0;
+        if (!cfg || (idcMax > 0 && cfg.strings * imp > idcMax) || (cfg.total * pMax) / 1000 < pumpKW * SINGLE_STRING_MIN_RATIO - 1e-9) {
+            upgrades.push('Với tấm pin và biến tần này không tìm được cấu hình đạt yêu cầu, cần đổi tấm pin hoặc biến tần. <b>Không tự ý nối thêm tấm.</b>');
+        } else {
+            let line = `Đấu lại giàn pin thành <b>${cfg.strings} chuỗi × ${cfg.perStr} tấm</b> (${pMax}W), tổng ${cfg.total} tấm = ${((cfg.total * pMax) / 1000).toFixed(2)} kWp.`;
+            if (newVmpHot < minOperV) line += ` Lưu ý: lúc trời nóng Vmp chỉ khoảng ${newVmpHot.toFixed(0)}V, thấp hơn mốc ${minOperV}V.`;
+            if (mpptMax > 0 && cfg.perStr * vmp * vocColdFactor > mpptMax) line += ` Lưu ý: lúc trời lạnh Vmp vượt MPPT Max ${mpptMax}V.`;
+            upgrades.push(line);
+        }
     }
 
     score = Math.max(10, score);
     const badgeColor = score >= 85 ? '#16a34a' : (score >= 60 ? '#ea580c' : '#dc2626');
     const statusLabel = score >= 85 ? 'HỆ THỐNG HOẠT ĐỘNG TỐT' : (score >= 60 ? 'CẦN TỐI ƯU ĐỂ ĐẠT HIỆU SUẤT CAO' : 'CẢNH BÁO LỖI KỸ THUẬT - CẦN XỬ LÝ');
-    if (issues.length === 0) issues.push(`🟢 <b>Cấu hình phối ghép chuẩn xác:</b> Điện áp (≥ trung bình MPPT), dòng điện và công suất pin (≥ 1.3x tải bơm) đều nằm trong vùng tối ưu của biến tần.`);
+    if (issues.length === 0) issues.push(`🟢 <b>Cấu hình phối ghép chuẩn xác:</b> Điện áp, dòng điện, biến tần và công suất pin (từ 1.2 lần công suất bơm) đều đạt.`);
     if (upgrades.length === 0) upgrades.push(`Giữ nguyên cấu hình hiện tại. Chỉ cần vệ sinh bề mặt tấm pin định kỳ và kiểm tra siết chặt các đầu cốt tủ điện.`);
 
     window.lastHealthZaloText = `🩺 KẾT QUẢ KHÁM SỨC KHỎE HỆ BƠM NLMT\n• Hệ hiện tại: Bơm ${pumpKW.toFixed(1)}kW | Biến tần ${invKw}kW | ${strings} chuỗi x ${perStr} tấm ${pMax}W (${totalKWp.toFixed(2)} kWp)\n• Đánh giá: ${score}/100 điểm (${statusLabel})\n--------------------------------\n📋 Chẩn đoán:\n${issues.map(x => x.replace(/<[^>]+>/g, '')).join('\n')}\n--------------------------------\n💡 Phương án nâng cấp:\n${upgrades.map(x => '- ' + x.replace(/<[^>]+>/g, '')).join('\n')}`;
@@ -1514,7 +1541,7 @@ function execSolarHealthCheck() {
     document.getElementById('toolModalResult').innerHTML = `
         <div style="padding:12px; border-radius:8px; background:#f8fafc; border:1px solid #cbd5e1; border-left:5px solid ${badgeColor}; margin-bottom:10px;">
             <div style="font-size:15px; font-weight:800; color:${badgeColor};">📊 SỨC KHỎE HỆ THỐNG: ${score}/100 ĐIỂM — ${statusLabel}</div>
-            <div style="font-size:12.5px; color:#475569; margin-top:4px;">Tổng giàn pin: <b>${totalPanels} tấm (${totalKWp.toFixed(2)} kWp)</b> | Vmp: <b>${vmpTotal.toFixed(1)}V</b> | Voc (10°C): <b>${vocCold.toFixed(1)}V</b> | Dòng Imp: <b>${impTotal.toFixed(1)}A</b></div>
+            <div style="font-size:12.5px; color:#475569; margin-top:4px;">Tổng giàn pin: <b>${totalPanels} tấm (${totalKWp.toFixed(2)} kWp)</b> | Vmp: <b>${vmpTotal.toFixed(1)}V</b> | Voc (5°C): <b>${vocCold.toFixed(1)}V</b> | Dòng Imp: <b>${impTotal.toFixed(1)}A</b></div>
         </div>
         <div style="padding:12px; background:#fff; border:1px solid #e2e8f0; border-radius:8px; font-size:13px; line-height:1.6; margin-bottom:10px;">
             <div style="font-weight:700; color:var(--dark); margin-bottom:4px;">📋 Chi tiết chẩn đoán kỹ thuật:</div>
