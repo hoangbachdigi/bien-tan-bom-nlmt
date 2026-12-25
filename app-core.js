@@ -722,7 +722,7 @@ function openCalcToolModal(toolId) {
                         <label>Danh sách biến tần trong kho:</label>
                         <select id="spInvIdx" onchange="fillInverterSpecs()"></select>
                     </div>
-                    <div style="font-size:12px; font-weight:700; color:#0284c7; margin:6px 0 4px;">📥 Thông số đầu vào DC (Từ giàn pin):</div>
+                    <div style="font-size:12px; font-weight:700; color:#0284c7; margin:6px 0 4px;">📥 DC input:</div>
                     <div class="solar-mini-grid">
                         <div class="form-group"><label>Áp DC Max (V):</label><input type="number" id="invVdcMaxInput" value="900"></div>
                         <div class="form-group"><label>Dòng DC Max (A):</label><input type="number" id="invIdcMaxInput" value="30"></div>
@@ -730,10 +730,10 @@ function openCalcToolModal(toolId) {
                         <div class="form-group"><label>MPPT Max (V):</label><input type="number" id="invMpptMaxInput" value="750" oninput="updateMpptOptField()"></div>
                     </div>
                     <div class="form-group" style="margin-bottom:8px;">
-                        <label>Áp MPPT tối ưu (Trung bình) (V):</label>
+                        <label>MPPT tối ưu(V):</label>
                         <input type="number" id="invMpptOptInput" value="618" readonly style="background:#f0f9ff; font-weight:700; color:#0369a1;">
                     </div>
-                    <div style="font-size:12px; font-weight:700; color:#15803d; margin:6px 0 4px; border-top:1px dashed #cbd5e1; padding-top:6px;">📤 Thông số đầu ra AC (Ra máy bơm):</div>
+                    <div style="font-size:12px; font-weight:700; color:#15803d; margin:6px 0 4px; border-top:1px dashed #cbd5e1; padding-top:6px;">📤 AC output:</div>
                     <div class="solar-mini-grid" style="margin-bottom:0;">
                         <div class="form-group" style="margin-bottom:0;"><label>Công suất (kW):</label><input type="number" id="invKwInput" step="0.1" value="7.5"></div>
                         <div class="form-group" style="margin-bottom:0;"><label>Điện áp AC ra:</label><input type="text" id="invPhaseInput" value="3 pha 380V"></div>
