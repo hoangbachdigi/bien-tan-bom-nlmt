@@ -1113,7 +1113,7 @@ function renderCombatResultBlocks(cfg, p) {
     const n1 = v => v.toFixed(1);
 
     const steps = [
-        ['THÔNG TIN CƠ BẢN'],
+        ['THÔNG TIN CƠ BẢN']
         ['- Thông số đầu vào', `Bơm ${pumpKW}kW ${PUMP_VOLTAGE_AC}V | Tấm pin ${pMax}W, Voc ${voc}V | Biến tần ${invKw}kW`],
         ['- Công suất PV và số tấm', `${pumpKW} × ${PV_POWER_FACTOR} = ${cfg.pvKW.toFixed(2)}kW ➔ cần ${cfg.totalNeeded} tấm`],
         ['- Dải điện áp hở mạch', `${PUMP_VOLTAGE_AC} × 1.414 ÷ ${VMP_VOC_RATIO} = ${n1(cfg.vMin)}V đến ${cfg.vMax}V`],
